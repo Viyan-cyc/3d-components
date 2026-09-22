@@ -1,0 +1,103 @@
+<div class="page">
+<style>
+  /* 分屏布局：左 MapLibre 2D 地图，右 Three.js 3D 场景 */
+  .demo-card.split { display: flex; height: 480px; padding: 0; }
+  .demo-card.split .map-pane,
+  .demo-card.split .webgl-pane { flex: 1; position: relative; min-width: 0; }
+  /* 覆盖全局 .demo-card canvas { height: 420px }（style.css），让两个 canvas 各自填满所在栏 */
+  .demo-card.split canvas { width: 100%; height: 100%; cursor: grab; }
+  .demo-card.split canvas:active { cursor: grabbing; }
+  #map3d-map { position: absolute; inset: 0; }
+  #map3d-boxsel {
+    position: absolute; border: 1px solid #409eff; background: rgba(64, 158, 255, .15);
+    pointer-events: none; display: none; z-index: 5;
+  }
+  #map3d-search {
+    position: absolute; top: 8px; left: 8px; right: 8px; z-index: 6;
+    display: flex; gap: 4px;
+  }
+  #m3d-geocode {
+    flex: 1; min-width: 0; padding: 5px 8px; font-size: 12px;
+    border: 1px solid var(--border-base, #d0d5dd); border-radius: var(--radius, 4px);
+    background: rgba(255, 255, 255, .95); outline: none;
+  }
+  #m3d-geocode:focus { border-color: var(--color-primary, #409eff); }
+  #m3d-go {
+    flex: 0 0 auto; padding: 5px 12px; font-size: 12px; font-weight: 500;
+    color: #fff; background: var(--color-primary, #409eff); border: none;
+    border-radius: var(--radius, 4px); cursor: pointer; transition: background .2s;
+  }
+  #m3d-go:hover { background: var(--color-primary-light, #66b1ff); }
+  #m3d-go:disabled { opacity: .5; cursor: not-allowed; }
+  #m3d-suggest {
+    position: absolute; top: 100%; left: 0; right: 0; z-index: 7;
+    margin: 2px 0 0; padding: 0; list-style: none;
+    background: rgba(255, 255, 255, .97); border: 1px solid var(--border-base, #d0d5dd);
+    border-radius: var(--radius, 4px); max-height: 220px; overflow-y: auto;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, .12); display: none;
+  }
+  #m3d-suggest li {
+    padding: 6px 10px; font-size: 12px; line-height: 1.4; cursor: pointer;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    border-bottom: 1px solid #f0f2f5;
+  }
+  #m3d-suggest li:last-child { border-bottom: none; }
+  #m3d-suggest li:hover, #m3d-suggest li.active { background: var(--color-primary-light, #ecf5ff); }
+  #map3d-hint {
+    position: absolute; left: 8px; bottom: 8px; z-index: 6; font-size: 11px;
+    color: #fff; background: rgba(0, 0, 0, .55); padding: 3px 8px;
+    border-radius: 4px; pointer-events: none;
+  }
+  @media (max-width: 900px) {
+    .demo-card.split { flex-direction: column; height: auto; }
+    .demo-card.split .map-pane,
+    .demo-card.split .webgl-pane { height: 300px; }
+  }
+</style>
+
+  <h2>Map3D — 地图框选生成 3D</h2>
+  <span class="tag">MapLibre GL · OpenFreeMap · OpenMapTiles</span>
+  <p class="desc">左侧 2D 地图（OpenFreeMap <code>liberty</code> 矢量瓦片，数据来自 OpenStreetMap，免 token / 密钥）按住 <strong>Shift + 拖拽</strong> 框选矩形区域；点击「生成 3D」后查询框内建筑矢量要素，按 Web Mercator 投影对齐到 Three.js 场景，地面贴图为框选区域的地图快照，建筑从地图影像中拔地而起。全程免费数据 + 开源库。</p>
+
+  <div class="demo-card split">
+    <!-- 左：MapLibre 2D 地图 + 框选 -->
+    <div class="map-pane">
+      <div id="map3d-map"></div>
+      <div id="map3d-search">
+        <input type="text" id="m3d-geocode" placeholder="输入地名定位，如 深圳 / 坂田" autocomplete="off" />
+        <button id="m3d-go" type="button">定位</button>
+        <ul id="m3d-suggest"></ul>
+      </div>
+      <div id="map3d-boxsel"></div>
+      <div id="map3d-hint">Shift + 拖拽框选区域</div>
+    </div>
+    <!-- 右：Three.js 3D 场景 -->
+    <div class="webgl-pane">
+      <canvas id="c-map3d"></canvas>
+    </div>
+    <div class="demo-ctrl" id="ctrl-map3d"></div>
+  </div>
+
+  <h3>原理</h3>
+  <div class="info">
+    <p><strong>矢量瓦片取数</strong>：MapLibre 已加载矢量瓦片，用 <code>map.querySourceFeatures('openmaptiles', { sourceLayer: 'building' })</code> 直接取框内建筑要素，无需自解析 MVT 二进制。</p>
+    <p><strong>坐标对齐</strong>：建筑顶点经 Web Mercator 投影到米（EPSG:3857，与 MapLibre 内部一致），以框选中心重定心消除百万级米偏移导致的浮点抖动，再归一化到 ~36 三维单位。地面 <code>PlaneGeometry</code> 大小 = 框选 bbox 的 Mercator 尺寸，贴图为该 bbox 的地图快照裁切，UV 与建筑坐标一致，故建筑精确落在其地图 footprint 上。</p>
+    <p><strong>建筑高度</strong>：取 OpenMapTiles 的 <code>render_height</code>（缺省 <code>height</code>，再缺省 10m），<code>render_min_height</code> 作为基底高程。</p>
+  </div>
+
+  <h3>示例</h3>
+  <pre><code class="language-ts">import * as maplibregl from 'maplibre-gl';
+
+const map = new maplibregl.Map({
+  container: 'map3d-map',
+  style: 'https://tiles.openfreemap.org/styles/liberty',
+  center: [116.4074, 39.9042],
+  zoom: 15,
+  preserveDrawingBuffer: true, // 地图快照必需
+});
+map.on('load', () => map.boxZoom.disable()); // 让 Shift+拖拽归框选用
+
+// 框选后查询建筑要素
+const feats = map.querySourceFeatures('openmaptiles', { sourceLayer: 'building' });
+// → 经 Web Mercator 投影 + 重定心 + 归一化 → ExtrudeGeometry 拉伸</code></pre>
+</div>

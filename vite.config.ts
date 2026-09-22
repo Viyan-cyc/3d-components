@@ -11,6 +11,18 @@ export default defineConfig({
       rollupTypes: true,
     }),
   ],
+  // MapLibre GL v6 的 worker 是 ESM（new Worker(url, {type:'module'})）；
+  // Vite 默认 worker.format='iife' 会使其内部模块加载失败，表现为
+  // 矢量源 TileJSON 200 但 isSourceLoaded 永远 false、不发 .pbf、无道路/建筑/地名。
+  worker: {
+    format: 'es',
+  },
+  // 关键：不要预打包 maplibre-gl。其 worker 用 new URL('./maplibre-gl-worker.mjs', import.meta.url)
+  // 定位 worker 文件；预打包会把 import.meta.url 指向 .vite/deps/，导致 worker URL 404、worker
+  // 创建失败（DevTools 无 worker 线程），表现为矢量源 isSourceLoaded 永远 false、不发 .pbf。
+  optimizeDeps: {
+    exclude: ['maplibre-gl'],
+  },
   build: {
     lib: {
       entry: {
