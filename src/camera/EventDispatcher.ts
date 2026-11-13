@@ -15,24 +15,25 @@ type Listener<T extends CameraControlsEventType> = (event: CameraControlsEventMa
 
 export class EventDispatcher {
 
-  private _listeners: Partial<Record<CameraControlsEventType, Array<Listener<CameraControlsEventType>>>> = {};
+  private _listeners: { [K in CameraControlsEventType]?: Array<Listener<K>> } = {};
 
   /**
    * Register `listener` for `type`.
    */
   addEventListener<T extends CameraControlsEventType>(type: T, listener: Listener<T>): void {
 
-    const list = this._listeners[ type ];
+    const list = this._listeners[ type ] as Array<Listener<CameraControlsEventType>> | undefined;
     if (! list) {
 
-      this._listeners[ type ] = [listener];
+      const newList = [listener as Listener<CameraControlsEventType>];
+      (this._listeners as Record<CameraControlsEventType, Array<Listener<CameraControlsEventType>>>)[type] = newList;
       return;
 
     }
 
-    if (list.indexOf(listener) === - 1) {
+    if (list.indexOf(listener as Listener<CameraControlsEventType>) === - 1) {
 
-      list.push(listener);
+      list.push(listener as Listener<CameraControlsEventType>);
 
     }
 
@@ -44,7 +45,7 @@ export class EventDispatcher {
   hasEventListener<T extends CameraControlsEventType>(type: T, listener: Listener<T>): boolean {
 
     const list = this._listeners[ type ];
-    return list !== undefined && list.indexOf(listener) !== - 1;
+    return list !== undefined && list.indexOf(listener as Listener<CameraControlsEventType>) !== - 1;
 
   }
 
@@ -58,7 +59,7 @@ export class EventDispatcher {
       return;
     }
 
-    const index = list.indexOf(listener);
+    const index = list.indexOf(listener as Listener<CameraControlsEventType>);
     if (index !== - 1) {
       list.splice(index, 1);
     }

@@ -1,6 +1,6 @@
 {
   "name": "@a3d/a3d-components",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "3D component library based on Three.js — general, heat, material components with utility tools",
   "type": "module",
   "main": "./dist/cjs/index.cjs",
@@ -118,11 +118,52 @@
       }
     },
     "./docs": "./docs/components.json",
-    "./dist/*": "./dist/*"
+    "./dist/*": "./dist/*",
+    "./labels": {
+      "import": {
+        "types": "./dist/es/labels.d.ts",
+        "default": "./dist/es/labels.js"
+      },
+      "require": {
+        "types": "./dist/cjs/labels.d.ts",
+        "default": "./dist/cjs/labels.cjs"
+      }
+    },
+    "./map": {
+      "import": {
+        "types": "./dist/es/map.d.ts",
+        "default": "./dist/es/map.js"
+      },
+      "require": {
+        "types": "./dist/cjs/map.d.ts",
+        "default": "./dist/cjs/map.cjs"
+      }
+    },
+    "./scatter": {
+      "import": {
+        "types": "./dist/es/scatter.d.ts",
+        "default": "./dist/es/scatter.js"
+      },
+      "require": {
+        "types": "./dist/cjs/scatter.d.ts",
+        "default": "./dist/cjs/scatter.cjs"
+      }
+    },
+    "./map-design": {
+      "import": {
+        "types": "./dist/es/map-design.d.ts",
+        "default": "./dist/es/map-design.js"
+      },
+      "require": {
+        "types": "./dist/cjs/map-design.d.ts",
+        "default": "./dist/cjs/map-design.cjs"
+      }
+    }
   },
   "sideEffects": false,
   "files": [
     "dist",
+    "!dist/**/*.map",
     "docs/components.json"
   ],
   "publishConfig": {
@@ -137,14 +178,17 @@
   "license": "MIT",
   "peerDependencies": {
     "gsap": ">=3.0.0",
-    "three": ">=0.150.0",
+    "maplibre-gl": "^5.24.0",
+    "three": ">=0.183.0 <0.190.0",
     "three-bvh-csg": ">=0.0.16",
-    "three-mesh-bvh": ">=0.9.7"
+    "three-mesh-bvh": ">=0.9.7",
+    "@turf/turf": "^7.2.0"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3.3.6",
     "@eslint/js": "^10.0.1",
-    "@types/three": "^0.183.0",
+    "@turf/turf": "^7.2.0",
+    "@types/three": "^0.185.0",
     "@typescript-eslint/eslint-plugin": "^8.65.0",
     "@typescript-eslint/parser": "^8.65.0",
     "eslint": "^10.8.0",
@@ -153,7 +197,8 @@
     "highlight.js": "^11.11.1",
     "husky": "^9.1.7",
     "lint-staged": "^17.3.0",
-    "three": "^0.183.0",
+    "maplibre-gl": "5.24.0",
+    "three": "0.185.1",
     "three-bvh-csg": "^0.0.18",
     "three-mesh-bvh": "^0.9.10",
     "typedoc": "^0.28.19",
@@ -175,5 +220,22 @@
   },
   "lint-staged": {
     "*.{ts,tsx,js,jsx,mjs,cjs}": "eslint --fix --max-warnings 0 --no-warn-ignored"
+  },
+  "peerDependenciesMeta": {
+    "maplibre-gl": {
+      "optional": true
+    },
+    "gsap": {
+      "optional": true
+    },
+    "three-bvh-csg": {
+      "optional": true
+    },
+    "three-mesh-bvh": {
+      "optional": true
+    },
+    "@turf/turf": {
+      "optional": true
+    }
   }
 }

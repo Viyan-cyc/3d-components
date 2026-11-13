@@ -5,7 +5,7 @@ import type { MeshDistanceMaterial, WebGLRenderer } from 'three';
  * shader conflicts between `InstancedMesh` and `InstancedMesh2` sharing the same material.
  */
 
-let propertiesGetBase: (obj: unknown) => unknown = null;
+let propertiesGetBase: (obj: unknown) => { light?: unknown } = null;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 let propertiesGet: WeakMap<any, () => unknown> = null;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

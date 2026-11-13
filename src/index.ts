@@ -47,3 +47,7 @@ export * from './loader';
 
 // Re-export types for convenience
 export type * from './types';
+
+export * from './labels';
+
+export * from './scatter';

@@ -27,7 +27,7 @@ const tempYAxis = new Vector3(0, 1, 0);
 const tempZAxis = new Vector3(0, 0, 1);
 
 const writeMatrixFromTransform = (
-  te: Float32Array,
+  te: { [index: number]: number },
   offset: number,
   quaternion: Quaternion,
   scale: Vector3,

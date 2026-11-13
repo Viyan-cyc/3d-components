@@ -214,27 +214,71 @@ type CalculatePositionFn = (
  * Options for constructing an {@link Html} component.
  */
 export interface HtmlOptions extends ComponentOptions {
+
+  /** 要挂到场景的 DOM 元素；省略时按 `as` 新建 div。 */
   el?: HTMLElement;
+
+  /** 新建元素使用的标签名（仅 `el` 未提供时生效）。 @default 'div' */
   as?: string;
+
+  /** DOM 挂载目标容器；省略时挂到画布父元素。 @default null（画布父元素） */
   portal?: HTMLElement;
+
+  /** 为 true 时插到 `portal` 的首个子节点之前（默认追加到末尾）。 @default false */
   prepend?: boolean;
+
+  /** 为 true 时元素以 50% 平移居中于投影点。 @default false */
   center?: boolean;
+
+  /** 为 true 时铺满画布全屏（忽略 3D 投影定位）。 @default false */
   fullscreen?: boolean;
+
+  /** 射线求交的 epsilon 容差。 @default 0.001 */
   eps?: number;
+
+  /** 缩放系数：按相机距离缩放元素（模拟 3D 深度感）；省略则恒定 1:1 像素尺寸。 */
   distanceFactor?: number;
+
+  /** 为 true 时按 sprite 方式渲染（始终面向相机）。 @default false */
   sprite?: boolean;
+
+  /** 为 true 时用 CSS3D 变换（缩放/旋转随场景），否则仅 2D 投影定位。 @default false */
   transform?: boolean;
+
+  /** 元素 zIndex 范围 `[far, near]`，按深度插值。 @default [16777271, 0] */
   zIndexRange?: [number, number];
+
+  /** 自定义投影函数 `(object, camera, width, height) => [x, y]`。 @default 内置投影 */
   calculatePosition?: CalculatePositionFn;
+
+  /** 包裹容器的 CSS 类名。 */
   wrapperClass?: string;
+
+  /** 元素 CSS `pointer-events`。 @default 'auto' */
   pointerEvents?: PointerEventsValue;
+
+  /** 元素内联样式（对象或 CSS 字符串）。 */
   style?: Partial<CSSStyleDeclaration> | string;
+
+  /** 元素 CSS 类名。 */
   className?: string;
+
+  /** 遮挡模式：`true`=blending、`'raycast'`=射线遮挡、`'blending'`=混合、传 Object3D[] 指定遮挡体。 @default false */
   occlude?: OccludeMode;
+
+  /** 遮挡状态变化回调（`hidden`=被遮挡）。 */
   onOcclude?: (hidden: boolean) => void;
+
+  /** 自定义遮挡检测几何体（`'raycast'` 模式用；省略用 1x1 代理面）。 */
   occludeGeometry?: THREE.BufferGeometry;
+
+  /** 遮挡代理面的材质。 */
   occludeMaterial?: THREE.Material;
+
+  /** 遮挡代理面是否投射阴影。 @default false */
   castShadow?: boolean;
+
+  /** 遮挡代理面是否接收阴影。 @default false */
   receiveShadow?: boolean;
 }
 
@@ -243,8 +287,35 @@ export interface HtmlOptions extends ComponentOptions {
 /**
  * Html — Overlay HTML element positioned in 3D space.
  *
+ * 把任意 DOM 元素钉在 3D 场景中的物体上：随相机投影定位，支持
+ * CSS3D 变换（`transform`）、距离缩放（`distanceFactor`）、遮挡检测（`occlude`）。
+ * 常用于 3D 标注、信息卡片、跟随面板。
+ *
  * @extends THREE.Group
  * Implements {@link IUpdatable} and {@link IDisposable}.
+ *
+ * @example
+ * ```ts
+ * import * as THREE from 'three';
+ * import { Html } from '@a3d/a3d-components/core';
+ *
+ * const label = new Html({
+ *   center: true,
+ *   distanceFactor: 8,            // 随距离缩放
+ *   occlude: 'raycast',           // 被几何体挡住时隐藏
+ *   style: { background: '#fff', padding: '8px', borderRadius: '4px' },
+ * });
+ * label.element.innerHTML = '<strong>1 号风机</strong><br/>转速 12.3 rpm';
+ * label.position.copy(turbine.position);
+ * scene.add(label);
+ *
+ * // 每帧：label.update() 需在 render 前调用（传入 camera/renderer 走精确遮挡）
+ * function frame() {
+ *   label.update(0, camera, renderer);
+ *   renderer.render(scene, camera);
+ *   requestAnimationFrame(frame);
+ * }
+ * ```
  */
 export class Html extends THREE.Group implements IUpdatable, IDisposable {
   private _el: HTMLElement;

@@ -1,0 +1,25 @@
+<div class="page">
+<h2>MapScatterLayer</h2><span class="tag">import <code>@a3d/a3d-components/map</code></span>
+<p class="desc">基于地图投影的 Canvas2D 散点与聚合标记。导航结束时重新聚合，随地图帧绘制，不创建 Three Mesh。</p>
+<p>先创建 <a href="#MapRuntime">MapRuntime</a> 或等待已有 MapLibre 地图样式加载完成，再传入 map。下方 Demo 使用 OpenFreeMap 外网底图，需要联网。</p>
+<div class="demo-card"><canvas></canvas><div class="demo-ctrl"></div></div>
+<p>底图来自 OpenFreeMap / OpenStreetMap，散点、热力数值及示例模型为模拟数据，非实测。可拖拽、滚轮缩放并调整右侧参数。地图样式、瓦片、字体与图标均需联网加载；失败时可重试。</p>
+<h3>Creation</h3><div class="sig">new MapScatterLayer(map, options?: MapScatterOptions, records?: readonly MapScatterRecord[])</div>
+<h4>Parameters — <code>MapScatterOptions</code></h4>
+<table class="pt"><thead><tr><th>参数</th><th>类型</th><th>默认值</th><th>说明</th></tr></thead><tbody><tr><td>theme / tone</td><td>&#x27;light&#x27; | &#x27;dark&#x27; / &#x27;red&#x27; | &#x27;green&#x27; | &#x27;blue&#x27; | &#x27;gray&#x27;</td><td>light / red</td><td>主题与色调；color 可覆盖颜色</td></tr><tr><td>color</td><td>string</td><td>主题色</td><td>散点与聚合标记颜色</td></tr><tr><td>visible</td><td>boolean</td><td>true</td><td>整体显隐</td></tr><tr><td>clusterDistance</td><td>number</td><td>28</td><td>聚合距离，按整级缩放归一的屏幕像素</td></tr><tr><td>minClusterCount</td><td>number</td><td>9</td><td>形成聚合的最少点数，至少为 2</td></tr><tr><td>maxClusterZoom</td><td>number</td><td>17</td><td>达到该 MapLibre zoom 后显示单点</td></tr><tr><td>pointRadius / clusterPinWidth</td><td>number</td><td>3.4 / 24</td><td>单点半径与聚合标记宽度，CSS 像素</td></tr><tr><td>strokeColor / strokeWidth</td><td>string / number</td><td>浅色 #ffffff、深色 #2A2A2A / 1.5</td><td>描边颜色与宽度</td></tr><tr><td>fontFamily / fontSize / fontWeight / textColor</td><td>string / number / number / string</td><td>继承画布字体 / 16 / 500 / #ffffff</td><td>聚合数字字体与颜色</td></tr><tr><td>onSelect</td><td>(marker: ScatterMarker) =&gt; void</td><td>—</td><td>点击后返回 key、ids、lng、lat</td></tr></tbody></table>
+<h3>方法</h3><div class="method"><div class="sig">setData(records: readonly MapScatterRecord[]): void</div><p>替换数据并重新聚合。每条含唯一 id、lng、lat，可附 properties。经纬度为 WGS84。</p></div><div class="method"><div class="sig">setOptions(patch: MapScatterOptions): void</div><p>合并样式和聚合配置并重绘。</p></div><div class="method"><div class="sig">select(id?: string): void</div><p>设置选中的记录 ID；不传参数清除选中。</p></div><div class="method"><div class="sig">dispose(): void</div><p>移除画布与事件监听；在释放地图前调用。</p></div>
+<h3>接入示例</h3><pre><code class="language-ts">import { MapScatterLayer } from &#x27;@a3d/a3d-components/map&#x27;;
+// runtime 是已创建成功的 MapRuntime。
+const scatter = new MapScatterLayer(runtime.map, {
+  tone: &#x27;blue&#x27;, minClusterCount: 3,
+  onSelect: marker =&gt; console.log(&#x27;选中记录&#x27;, marker.ids),
+});
+scatter.setData([
+  { id: &#x27;station_1&#x27;, lng: 114.060, lat: 22.540 },
+  { id: &#x27;station_2&#x27;, lng: 114.061, lat: 22.541 },
+]);
+scatter.setOptions({ visible: false });
+// 页面卸载时，先释放叠加层，再释放宿主。
+scatter.dispose();</code></pre>
+<h3>使用边界</h3><p>坐标纬度范围为 ±85.051129°。聚合标记是屏幕覆盖层，不参与 Three 深度遮挡。数据请求、详情卡片和业务状态由调用方提供；组件不会自动请求业务数据。</p>
+</div>

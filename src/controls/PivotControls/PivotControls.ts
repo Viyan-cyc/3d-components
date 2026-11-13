@@ -38,6 +38,8 @@ const mPInvAnchor = /* @__PURE__ */ new THREE.Matrix4();
 
 /** 相机控制器最小结构（如 OrbitControls，仅需 `enabled` 可读写）。 */
 export interface PivotControlsLike {
+
+  /** 设为 false 时控制器被临时禁用（拖拽期间由 gizmo 写入）。 */
   enabled?: boolean;
 }
 
@@ -68,10 +70,16 @@ export interface PivotControlsOptions extends ComponentOptions {
   /** 各轴是否参与（X/Y/Z）。 @default [true, true, true] */
   activeAxes?: [boolean, boolean, boolean];
 
-  /** 关闭某类操控件。 */
+  /** 关闭某类操控件（轴箭头/平面滑块/旋转弧/缩放球各自独立开关）。 @default false（全部启用） */
   disableAxes?: boolean;
+
+  /** 关闭平面滑块（双轴平移）。 @default false */
   disableSliders?: boolean;
+
+  /** 关闭旋转弧。 @default false */
   disableRotations?: boolean;
+
+  /** 关闭缩放球。 @default false */
   disableScaling?: boolean;
 
   // ---- 定位 ----
@@ -119,8 +127,13 @@ export interface PivotControlsOptions extends ComponentOptions {
   userData?: Record<string, unknown>;
 
   // ---- 限制 ----
+  /** 平移区间限制，三轴各自 `[min, max]`，端点可为 `undefined` 表示不限制。 @default undefined（不限制） */
   translationLimits?: LimitsTuple;
+
+  /** 旋转区间限制（弧度），三轴各自 `[min, max]`。 @default undefined（不限制） */
   rotationLimits?: LimitsTuple;
+
+  /** 缩放区间限制，三轴各自 `[min, max]`。 @default undefined（不限制） */
   scaleLimits?: LimitsTuple;
 
   // ---- 注释 ----
@@ -135,10 +148,13 @@ export interface PivotControlsOptions extends ComponentOptions {
   children?: THREE.Object3D[];
 
   // ---- 事件 ----
+  /** 拖拽开始回调（收到操控件类型、轴、原点等上下文）。 */
   onDragStart?: (props: OnDragStartProps) => void;
 
   /** 拖拽中：`(local, deltaLocal, world, deltaWorld)`。 */
   onDrag?: (l: THREE.Matrix4, dl: THREE.Matrix4, w: THREE.Matrix4, dw: THREE.Matrix4) => void;
+
+  /** 拖拽结束回调。 */
   onDragEnd?: () => void;
 }
 
@@ -171,6 +187,29 @@ export interface PivotControlsOptions extends ComponentOptions {
  * - 本类 `matrixAutoUpdate = false`，变换矩阵以 `matrix` 为准（拖拽时由 `autoTransform` 写入）。
  * - 内容请通过 `pivot.add()` 或 `children` 选项添加到本组（会随 pivot 变换）。
  * - 拖拽期间会临时把 `controls.enabled` 置 false；松手还原。
+ *
+ * @example
+ * ```ts
+ * import * as THREE from 'three';
+ * import { PivotControls } from '@a3d/a3d-components/controls';
+ *
+ * const pivot = new PivotControls({
+ *   camera,
+ *   renderer,
+ *   controls: orbit,          // 相机控制器（拖拽期间自动禁用）
+ *   axisColors: ['#ff2060', '#20df80', '#2080ff'],
+ * });
+ * scene.add(pivot);
+ * pivot.add(model);           // 受控内容
+ *
+ * function frame() {
+ *   const dt = clock.getDelta();
+ *   orbit.update();
+ *   pivot.update(dt);         // 每帧调用（同步 fixed 缩放 / 刷新线条分辨率）
+ *   renderer.render(scene, camera);
+ *   requestAnimationFrame(frame);
+ * }
+ * ```
  */
 export class PivotControls extends THREE.Group implements IUpdatable, IDisposable {
   // ---- 外部依赖 ----

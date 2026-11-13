@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {MapExperience} from '../src/map/map-experience.js';
+globalThis.window={setTimeout,requestIdleCallback:fn=>setTimeout(()=>fn({timeRemaining:()=>100}),0),cancelIdleCallback:clearTimeout};
+const events=new Map();let loaded=false,resolve,commits=0,swaps=0;
+const source={setData(){commits++;return new Promise(r=>resolve=r);}};
+let features=[{id:1,type:'Feature',properties:{height:20},geometry:{type:'Polygon',coordinates:[[[0,0],[.001,0],[.001,.001],[0,.001],[0,0]]]}}];
+const map={isStyleLoaded:()=>true,getZoom:()=>16,getSource:()=>source,querySourceFeatures:()=>features,getCenter:()=>({lng:0,lat:0}),getBearing:()=>0,on:(e,f)=>{if(!events.has(e))events.set(e,new Set());events.get(e).add(f);},off:(e,f)=>events.get(e)?.delete(f),setPaintProperty(){},triggerRepaint(){},isSourceLoaded:()=>loaded};
+const engine=Object.create(MapExperience.prototype);Object.assign(engine,{map,vecSource:()=> 'vector',scheduleBuildingShadows(){},applyBuildingMaterial(){if(this._roundedReady)swaps++;}});
+const tick=()=>new Promise(r=>setTimeout(r,20));
+engine.refreshRoundedBuildings();await tick();assert.equal(commits,1);assert.equal(swaps,0);
+resolve();await tick();assert.equal(swaps,0,'worker done is not tile readiness');loaded=true;for(const f of events.get('sourcedata'))f();assert.equal(swaps,0,'hidden-source readiness is insufficient');
+for(let i=0;i<2;i++)for(const f of [...events.get('render')])f();assert.equal(swaps,1);assert([...events.values()].every(s=>!s.size));
+engine.refreshRoundedBuildings();await tick();assert.equal(commits,1,'same data should not reload');
+features=[];engine.refreshRoundedBuildings();await tick();assert.equal(commits,1,'empty query must preserve buildings');assert(engine._roundedReady);
+console.log('PASS retain buildings until worker and tiles ready; skip duplicate and empty data');

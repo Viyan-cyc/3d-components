@@ -5,6 +5,8 @@ import {
   type BufferAttribute,
   type BufferGeometry,
   type Camera,
+  type Raycaster,
+  type Intersection,
   Color,
   ColorManagement,
   type ColorRepresentation,
@@ -403,32 +405,38 @@ export class InstancedMesh2<
 
   /** Adds new instances. Optionally initializes them via callback. */
   public addInstances(count: number, onCreation?: UpdateEntityCallback<Entity<TData>>): this {
-    return addInstances.call(this, count, onCreation);
+    addInstances.call(this, count, onCreation as UpdateEntityCallback);
+    return this;
   }
 
   /** Removes instances by their ids. */
   public removeInstances(...ids: number[]): this {
-    return removeInstances.call(this, ...ids);
+    removeInstances.call(this, ...ids);
+    return this;
   }
 
   /** Clears all instances and resets count. */
   public clearInstances(): this {
-    return clearInstances.call(this);
+    clearInstances.call(this);
+    return this;
   }
 
   /** Updates instances by applying a callback to each. Calls `updateMatrix` for each. */
   public updateInstances(onUpdate: UpdateEntityCallback<Entity<TData>>): this {
-    return updateInstances.call(this, onUpdate);
+    updateInstances.call(this, onUpdate as UpdateEntityCallback);
+    return this;
   }
 
   /** Updates instances position only. Calls `updateMatrixPosition` for each. */
   public updateInstancesPosition(onUpdate: UpdateEntityCallback<Entity<TData>>): this {
-    return updateInstancesPosition.call(this, onUpdate);
+    updateInstancesPosition.call(this, onUpdate as UpdateEntityCallback);
+    return this;
   }
 
   /** Resizes internal buffers to accommodate the specified capacity. */
   public resizeBuffers(capacity: number): this {
-    return resizeBuffers.call(this, capacity);
+    resizeBuffers.call(this, capacity);
+    return this;
   }
 
   // ─── BVH ──────────────────────────────────────────────────────────
@@ -681,7 +689,8 @@ export class InstancedMesh2<
   // ─── LOD ──────────────────────────────────────────────────────────
 
   public setFirstLODDistance(distance: number): this {
-    return setFirstLODDistance.call(this, distance);
+    setFirstLODDistance.call(this, distance);
+    return this;
   }
 
   public addLOD(
@@ -690,31 +699,38 @@ export class InstancedMesh2<
     distance?: number,
     hysteresis?: number,
   ): this {
-    return addLOD.call(this, geometry, material, distance, hysteresis);
+    addLOD.call(this, geometry, material, distance, hysteresis);
+    return this;
   }
 
   public addShadowLOD(geometry: BufferGeometry, distance?: number, hysteresis?: number): this {
-    return addShadowLOD.call(this, geometry, distance, hysteresis);
+    addShadowLOD.call(this, geometry, distance, hysteresis);
+    return this;
   }
 
   public updateLOD(levelIndex: number, distance?: number, hysteresis?: number): this {
-    return updateLOD.call(this, levelIndex, distance, hysteresis);
+    updateLOD.call(this, levelIndex, distance, hysteresis);
+    return this;
   }
 
   public updateShadowLOD(levelIndex: number, distance?: number, hysteresis?: number): this {
-    return updateShadowLOD.call(this, levelIndex, distance, hysteresis);
+    updateShadowLOD.call(this, levelIndex, distance, hysteresis);
+    return this;
   }
 
   public updateAllLOD(distances?: number[], hysteresis?: number | number[]): this {
-    return updateAllLOD.call(this, distances, hysteresis);
+    updateAllLOD.call(this, distances, hysteresis);
+    return this;
   }
 
   public updateAllShadowLOD(distances?: number[], hysteresis?: number | number[]): this {
-    return updateAllShadowLOD.call(this, distances, hysteresis);
+    updateAllShadowLOD.call(this, distances, hysteresis);
+    return this;
   }
 
   public removeLOD(levelIndex: number, removeObject?: boolean): this {
-    return removeLOD.call(this, levelIndex, removeObject);
+    removeLOD.call(this, levelIndex, removeObject);
+    return this;
   }
 
   // ─── Skeleton ─────────────────────────────────────────────────────
@@ -744,17 +760,17 @@ export class InstancedMesh2<
   // ─── Morph ────────────────────────────────────────────────────────
 
   public getMorphAt(id: number, object?: unknown): unknown {
-    return getMorphAt.call(this, id, object);
+    return getMorphAt.call(this, id, object as Mesh);
   }
 
   public setMorphAt(id: number, object: unknown): void {
-    setMorphAt.call(this, id, object);
+    setMorphAt.call(this, id, object as Mesh);
   }
 
   // ─── Raycasting ───────────────────────────────────────────────────
 
   public override raycast(raycaster: unknown, result: unknown[]): void {
-    raycast.call(this, raycaster, result);
+    raycast.call(this, raycaster as Raycaster, result as Intersection[]);
   }
 
   // ─── Frustum Culling (public) ─────────────────────────────────────

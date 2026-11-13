@@ -73,6 +73,8 @@ searchInput.addEventListener('input', () => {
 // 切页时按 hash fetch 对应 HTML 片段到 #page-host，再动态 import demo。
 const host = document.getElementById('page-host')!;
 let activePage = '';
+let navigation = 0;
+let pageRequest: AbortController | undefined;
 let activeDispose: (() => void) | null = null;
 
 /** 组件页名 → 片段路径。guide / utils 等非组件页单独映射。 */
@@ -81,14 +83,20 @@ function pageUrl(name: string): string {
   return `./components/${name}/index.html`;
 }
 
-/** guide 页无 demo；其余页名与组件目录名一致。 */
+/** 仅加载实际提供演示模块的页面；API 文档页可以没有演示。 */
+const demoModules = import.meta.glob('./components/*/demo.ts');
 function hasDemo(name: string): boolean {
-  return name !== 'guide';
+  return `./components/${name}/demo.ts` in demoModules;
 }
 
 async function showPage(name: string) {
   if (name === activePage) return;
   activePage = name;
+  const ticket = ++navigation;
+  pageRequest?.abort();
+  const request = new AbortController();
+  pageRequest = request;
+  const current = () => ticket === navigation;
 
   // 卸载上一页的演示（若有 dispose 钩子）
   if (activeDispose) { activeDispose(); activeDispose = null; }
@@ -99,12 +107,21 @@ async function showPage(name: string) {
   });
 
   // Fetch + 注入片段
-  const res = await fetch(pageUrl(name));
-  if (!res.ok) {
-    host.innerHTML = `<div class="page"><p>页面加载失败：${name} (${res.status})</p></div>`;
+  try {
+    const res = await fetch(pageUrl(name), { signal: request.signal });
+    const html = await res.text();
+    if (!current()) return;
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    host.innerHTML = html;
+  } catch (error) {
+    if (!current()) return;
+    activePage = '';
+    host.replaceChildren();
+    const message = document.createElement('p');
+    message.textContent = `页面加载失败：${name} (${String(error)})`;
+    host.append(message);
     return;
   }
-  host.innerHTML = await res.text();
 
   // Syntax highlight code blocks on the newly active page
   host.querySelectorAll('pre code').forEach((el) => hljs.highlightElement(el as HTMLElement));
@@ -116,12 +133,16 @@ async function showPage(name: string) {
   if (hasDemo(name)) {
     try {
       const mod = await import(`./components/${name}/demo.ts`);
+      if (!current()) return;
       const pageEl = host.querySelector('.page');
       const canvas = pageEl?.querySelector('canvas') as HTMLCanvasElement | null;
       const ctrl = pageEl?.querySelector('.demo-ctrl') as HTMLElement | null;
       if (canvas && ctrl) {
         const maybeDispose = mod.initDemo(canvas, ctrl);
-        if (typeof maybeDispose === 'function') activeDispose = maybeDispose;
+        if (typeof maybeDispose === 'function') {
+          if (current()) activeDispose = maybeDispose;
+          else maybeDispose();
+        }
       }
     } catch (err) {
       console.error(`demo load failed: ${name}`, err);

@@ -137,7 +137,7 @@ const applySortToIndexArray = function <
   TGeometry extends BufferGeometry,
   TMaterial extends Material | Material[],
   TEventMap extends Object3DEventMap
->(this: InstancedMesh2<TData, TGeometry, TMaterial, TEventMap>, array: Uint32Array): void {
+>(this: InstancedMesh2<TData, TGeometry, TMaterial, TEventMap>, array: { [index: number]: number }): void {
   const customSort = this.customSort;
 
   if (customSort === null) {
@@ -612,14 +612,14 @@ export const performFrustumCulling = function <
   }
 
   if (lodRenderList && lodRenderList.levels.length > 0) {
-    frustumCullingLOD.call(
+    (frustumCullingLOD as (this: typeof mainMesh, list: typeof lodRenderList, camera: Camera, cameraLOD: Camera) => void).call(
       mainMesh,
       lodRenderList,
       camera,
       cameraLOD,
     );
   } else {
-    frustumCulling.call(mainMesh, camera);
+    (frustumCulling as (this: typeof mainMesh, camera: Camera) => void).call(mainMesh, camera);
   }
 };
 

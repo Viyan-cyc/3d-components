@@ -1085,6 +1085,437 @@
     ]
   },
   {
+    "name": "LogicalScatter",
+    "summary": "独立逻辑坐标Canvas散点；保留已审查逻辑网格聚合、固定CSS尺寸及键盘交互。不等价于经纬度MapScatterLayer。",
+    "importPath": "@a3d/a3d-components/scatter",
+    "extends": "",
+    "constructor": "new LogicalScatter(host, preset = createLogicalScatterPreset(), options?)",
+    "options": [],
+    "dataTypes": [],
+    "properties": [],
+    "methods": [
+      {
+        "signature": "update(preset): void",
+        "description": "先完整验证再替换，非法输入不改变现状。"
+      },
+      {
+        "signature": "snapshot(): LogicalScatterPreset",
+        "description": "返回独立可序列化快照；组件不保存磁盘。"
+      },
+      {
+        "signature": "dispose(): void",
+        "description": "释放画布、监听与动画；重复调用安全。"
+      }
+    ],
+    "examples": []
+  },
+  {
+    "name": "MapDesignExperience",
+    "summary": "完整设计地图适配入口，复用当前地图公共算法，支持双主题、圆角建筑、光影和范围外组合。地标资产必须由项目显式提供。",
+    "importPath": "@a3d/a3d-components/map-design",
+    "extends": "",
+    "constructor": "await createMapDesign(host, preset, options?)",
+    "options": [],
+    "dataTypes": [],
+    "properties": [],
+    "methods": [
+      {
+        "signature": "updateDesign(design): void",
+        "description": "完整设计更新；项目资源与范围模式切换通过宿主暂存后重建。"
+      },
+      {
+        "signature": "snapshot(): MapDesignPreset",
+        "description": "相机和参数快照，交给当前Bridge与SaveService。"
+      },
+      {
+        "signature": "dispose(): void",
+        "description": "释放本实例资源及内部容器，保留调用者host。"
+      }
+    ],
+    "examples": []
+  },
+  {
+    "name": "MapHeatLayer",
+    "summary": "MapLibre 原生热力图层，接收经纬度和数值。默认低密度区域透明，业务数值使用固定范围归一化。",
+    "importPath": "@a3d/a3d-components/map",
+    "extends": "",
+    "constructor": "new MapHeatLayer(map, options: MapHeatOptions, records?: readonly MapHeatRecord[])",
+    "options": [
+      {
+        "name": "id",
+        "type": "string",
+        "default": "必填",
+        "description": "图层唯一 ID，同时占用 id:source 数据源"
+      },
+      {
+        "name": "valueRange",
+        "type": "[number, number]",
+        "default": "必填",
+        "description": "固定业务数值范围；有限数值且下限小于上限"
+      },
+      {
+        "name": "displayMode",
+        "type": "&#x27;transparent&#x27; | &#x27;reference&#x27;",
+        "default": "transparent",
+        "description": "透明业务叠加或原始全域配色"
+      },
+      {
+        "name": "blankThreshold",
+        "type": "number",
+        "default": "0.02 / 0",
+        "description": "透明模式默认 0.02；reference 默认 0；显式旧值会保留"
+      },
+      {
+        "name": "visible",
+        "type": "boolean",
+        "default": "true",
+        "description": "无数据时也自动隐藏"
+      },
+      {
+        "name": "beforeId",
+        "type": "string",
+        "default": "首个标注或边界图层",
+        "description": "可指定已存在的图层作为插入位置"
+      },
+      {
+        "name": "minZoom / maxZoom",
+        "type": "number",
+        "default": "3 / 20",
+        "description": "有效缩放范围，0–24 且 minZoom < maxZoom"
+      },
+      {
+        "name": "colors / thresholds / opacities / blurMultipliers",
+        "type": "数组",
+        "default": "内置配色方案",
+        "description": "热力色带、阈值、分段透明度与模糊倍率"
+      },
+      {
+        "name": "intensity / opacity / radiusScale",
+        "type": "number",
+        "default": "1 / 1 / 1",
+        "description": "强度、整体透明度和半径倍率"
+      }
+    ],
+    "dataTypes": [],
+    "properties": [],
+    "methods": [
+      {
+        "signature": "setData(records: readonly MapHeatRecord[]): void",
+        "description": "替换数据。每条含唯一 id、lng、lat、非负有限 value；超出 valueRange 的值被归一化截断。"
+      },
+      {
+        "signature": "setOptions(patch: Partial<Omit<MapHeatOptions, &#x27;id&#x27; | &#x27;beforeId&#x27;>>): void",
+        "description": "更新配置及重绘；id 和插入位置创建后保持不变。"
+      },
+      {
+        "signature": "dispose(): void",
+        "description": "移除图层、数据源和事件监听；在释放地图前调用。"
+      },
+      {
+        "signature": "resolveHeatDelivery(preset, id, beforeId?)",
+        "description": "将已审查source交付参数映射至原生层；业务policy必须empty。全零归一化记录隐藏，非法行登记，重复ID拒绝。physical保持独立候选，不自动改为source；返回metadata记录原因，不加载演示数据。"
+      }
+    ],
+    "examples": [
+      "import { MapHeatLayer } from &#x27;@a3d/a3d-components/map&#x27;;\nconst heat = new MapHeatLayer(runtime.map, {\n  id: &#x27;traffic_heat&#x27;, valueRange: [0, 100],\n  displayMode: &#x27;transparent&#x27;, opacity: 0.65,\n});\nheat.setData([\n  { id: &#x27;sensor_1&#x27;, lng: 114.060, lat: 22.540, value: 45 },\n  { id: &#x27;sensor_2&#x27;, lng: 114.062, lat: 22.541, value: 80 },\n]);\nheat.setOptions({ visible: false });\nheat.dispose();"
+    ]
+  },
+  {
+    "name": "MapPresentation",
+    "summary": "地图主题与建筑、道路、水面、地面、绿地整体外观控制。建筑由 MapLibre 绘制；组件不依赖编辑器，也不保存工程文件。地图入口需安装 maplibre-gl 与 @turf/turf。",
+    "importPath": "@a3d/a3d-components/map",
+    "extends": "",
+    "constructor": "new MapPresentation(map, options?: MapPresentationOptions)",
+    "options": [
+      {
+        "name": "theme",
+        "type": "'light' | 'dark'",
+        "default": "'light'",
+        "description": "地图主题"
+      },
+      {
+        "name": "overrides",
+        "type": "Record<string, MapSurfaceOverride>",
+        "default": "{}",
+        "description": "按 building / road / water / ground / greenery 设置 color（#RRGGBB）和 visible；兼容已有 :area、:volume、:base、:edge、:shadow 子项。"
+      },
+      {
+        "name": "view",
+        "type": "'2d' | '3d'",
+        "default": "'3d'",
+        "description": "建筑表现模式；相机导航由宿主控制"
+      },
+      {
+        "name": "pitch",
+        "type": "number",
+        "default": "45",
+        "description": "0–80 度，表现状态中的目标倾角"
+      },
+      {
+        "name": "layerMapping",
+        "type": "MapLayerRule[]",
+        "default": "—",
+        "description": "省略时使用 OpenMapTiles 主题、标注、圆角建筑及投影算法；提供时只修改明确映射的颜色与显隐，不应用服务特定算法。每条规则 category 配合 layerIds、sourceLayers、types，同条条件取交集，首条匹配生效。"
+      }
+    ],
+    "dataTypes": [],
+    "properties": [],
+    "methods": [
+      {
+        "signature": "getState(): MapPresentationState",
+        "description": "返回独立 JSON 快照；不含编辑锁定、撤销栈和工程文件信息。"
+      },
+      {
+        "signature": "applyState(state): void",
+        "description": "完整替换，先验证再应用。空 overrides 恢复当前主题。主题保留显式覆盖，未覆盖类别随主题改变。"
+      },
+      {
+        "signature": "setTheme(theme): void",
+        "description": "切换主题并请求重绘。"
+      },
+      {
+        "signature": "updateSurface(id, patch): void",
+        "description": "局部更新 color / visible，不移动相机。父项修改清除相应旧子项覆盖，保留独立投影显隐。隐藏建筑同步隐藏投影。"
+      },
+      {
+        "signature": "listSurfaces()",
+        "description": "返回当前图层对应类别及子项描述。UI 可只展示无 parentId 的五类整体条目；building:shadow 可用于右侧投影开关。"
+      },
+      {
+        "signature": "dispose(): void",
+        "description": "幂等释放监听、定时任务和自身图层、数据源，恢复本实例首次修改的底图属性，不销毁 map。先释放表现组件，再释放地图宿主。"
+      }
+    ],
+    "examples": [
+      "import { MapPresentation } from '@a3d/a3d-components/map';\nconst presentation = new MapPresentation(runtime.map, { theme: 'light' });\npresentation.updateSurface('water', { color: '#b6d9ec' });\nconst saved = presentation.getState();\npresentation.setTheme('dark');\npresentation.applyState(saved);\n// 编辑器自行保存 saved，将 locked 等业务字段保留在工程适配层。\npresentation.dispose();"
+    ]
+  },
+  {
+    "name": "MapRuntime",
+    "summary": "可选地图共享渲染宿主，不含编辑器和业务逻辑；仅从 /map 导入，需要安装 maplibre-gl 与 @turf/turf。使用局部 Mercator 米制坐标，不支持地形、球面。",
+    "importPath": "@a3d/a3d-components/map",
+    "extends": "",
+    "constructor": "await MapRuntime.create(options: MapRuntimeOptions)",
+    "options": [
+      {
+        "name": "host",
+        "type": "HTMLElement",
+        "default": "—",
+        "description": "地图容器，需有高度"
+      },
+      {
+        "name": "style",
+        "type": "string",
+        "default": "—",
+        "description": "样式 URL"
+      },
+      {
+        "name": "origin",
+        "type": "[number,number]",
+        "default": "—",
+        "description": "WGS84 原点，经纬度"
+      },
+      {
+        "name": "center",
+        "type": "[number,number]",
+        "default": "origin",
+        "description": "初始中心"
+      },
+      {
+        "name": "zoom",
+        "type": "number",
+        "default": "16",
+        "description": "缩放"
+      },
+      {
+        "name": "pitch",
+        "type": "number",
+        "default": "45",
+        "description": "倾角（度）"
+      },
+      {
+        "name": "bearing",
+        "type": "number",
+        "default": "0",
+        "description": "方位角（度）"
+      },
+      {
+        "name": "pixelRatio",
+        "type": "number",
+        "default": "1",
+        "description": "唯一画布倍率"
+      },
+      {
+        "name": "antialias",
+        "type": "boolean",
+        "default": "false",
+        "description": "创建上下文时设置"
+      },
+      {
+        "name": "getMaxFps",
+        "type": "() => number",
+        "default": "60",
+        "description": "业务重绘上限，不限地图导航"
+      },
+      {
+        "name": "loadTimeoutMs",
+        "type": "number",
+        "default": "60000",
+        "description": "加载超时毫秒"
+      },
+      {
+        "name": "signal",
+        "type": "AbortSignal",
+        "default": "—",
+        "description": "取消初始化并释放加载中的地图；创建完成后使用 dispose()。"
+      }
+    ],
+    "dataTypes": [],
+    "properties": [],
+    "methods": [
+      {
+        "signature": "setFrameTarget(target?: MapFrameTarget): void",
+        "description": "连接调用者拥有的相机与 draw 回调；回调需重置共享 GL 状态，不清深度。"
+      },
+      {
+        "signature": "requestFrame(): void",
+        "description": "合并业务重绘请求。"
+      },
+      {
+        "signature": "resize(ratio: number): void",
+        "description": "地图统一调整 DPR 和画布尺寸。"
+      },
+      {
+        "signature": "dispose(): void",
+        "description": "先释放调用者的 Three 资源，再调用此方法释放地图和调度。"
+      }
+    ],
+    "examples": [
+      "import { MapRuntime } from &#x27;@a3d/a3d-components/map&#x27;;\nimport &#x27;maplibre-gl/dist/maplibre-gl.css&#x27;;\nconst runtime = await MapRuntime.create({ host, style: styleUrl, origin: [121.5, 31.2] });\n// renderer 使用 runtime.canvas / context，关闭对数深度与 autoClear。\nruntime.setFrameTarget({ camera, draw: () => { renderer.resetState(); renderer.render(scene, camera); renderer.resetState(); } });\n// 先 renderer.dispose()，后 runtime.dispose()。"
+    ]
+  },
+  {
+    "name": "MapScatterLayer",
+    "summary": "基于地图投影的 Canvas2D 散点与聚合标记。导航结束时重新聚合，随地图帧绘制，不创建 Three Mesh。",
+    "importPath": "@a3d/a3d-components/map",
+    "extends": "",
+    "constructor": "new MapScatterLayer(map, options?: MapScatterOptions, records?: readonly MapScatterRecord[])",
+    "options": [
+      {
+        "name": "theme / tone",
+        "type": "&#x27;light&#x27; | &#x27;dark&#x27; / &#x27;red&#x27; | &#x27;green&#x27; | &#x27;blue&#x27; | &#x27;gray&#x27;",
+        "default": "light / red",
+        "description": "主题与色调；color 可覆盖颜色"
+      },
+      {
+        "name": "color",
+        "type": "string",
+        "default": "主题色",
+        "description": "散点与聚合标记颜色"
+      },
+      {
+        "name": "visible",
+        "type": "boolean",
+        "default": "true",
+        "description": "整体显隐"
+      },
+      {
+        "name": "clusterDistance",
+        "type": "number",
+        "default": "28",
+        "description": "聚合距离，按整级缩放归一的屏幕像素"
+      },
+      {
+        "name": "minClusterCount",
+        "type": "number",
+        "default": "9",
+        "description": "形成聚合的最少点数，至少为 2"
+      },
+      {
+        "name": "maxClusterZoom",
+        "type": "number",
+        "default": "17",
+        "description": "达到该 MapLibre zoom 后显示单点"
+      },
+      {
+        "name": "pointRadius / clusterPinWidth",
+        "type": "number",
+        "default": "3.4 / 24",
+        "description": "单点半径与聚合标记宽度，CSS 像素"
+      },
+      {
+        "name": "strokeColor / strokeWidth",
+        "type": "string / number",
+        "default": "浅色 #ffffff、深色 #2A2A2A / 1.5",
+        "description": "描边颜色与宽度"
+      },
+      {
+        "name": "fontFamily / fontSize / fontWeight / textColor",
+        "type": "string / number / number / string",
+        "default": "继承画布字体 / 16 / 500 / #ffffff",
+        "description": "聚合数字字体与颜色"
+      },
+      {
+        "name": "onSelect",
+        "type": "(marker: ScatterMarker) => void",
+        "default": "—",
+        "description": "点击后返回 key、ids、lng、lat"
+      }
+    ],
+    "dataTypes": [],
+    "properties": [],
+    "methods": [
+      {
+        "signature": "setData(records: readonly MapScatterRecord[]): void",
+        "description": "替换数据并重新聚合。每条含唯一 id、lng、lat，可附 properties。经纬度为 WGS84。"
+      },
+      {
+        "signature": "setOptions(patch: MapScatterOptions): void",
+        "description": "合并样式和聚合配置并重绘。"
+      },
+      {
+        "signature": "select(id?: string): void",
+        "description": "设置选中的记录 ID；不传参数清除选中。"
+      },
+      {
+        "signature": "dispose(): void",
+        "description": "移除画布与事件监听；在释放地图前调用。"
+      }
+    ],
+    "examples": [
+      "import { MapScatterLayer } from &#x27;@a3d/a3d-components/map&#x27;;\n// runtime 是已创建成功的 MapRuntime。\nconst scatter = new MapScatterLayer(runtime.map, {\n  tone: &#x27;blue&#x27;, minClusterCount: 3,\n  onSelect: marker => console.log(&#x27;选中记录&#x27;, marker.ids),\n});\nscatter.setData([\n  { id: &#x27;station_1&#x27;, lng: 114.060, lat: 22.540 },\n  { id: &#x27;station_2&#x27;, lng: 114.061, lat: 22.541 },\n]);\nscatter.setOptions({ visible: false });\n// 页面卸载时，先释放叠加层，再释放宿主。\nscatter.dispose();"
+    ]
+  },
+  {
+    "name": "MapSurfaceParticleScan",
+    "summary": "地图地面、建筑立面与屋顶粒子扫描。展示效果，不代表物理传播。默认关闭；本演示主动开启。在线瓦片轮廓可能截断，缺高度建筑跳过；建议生产环境传入完整建筑轮廓。",
+    "importPath": "@a3d/a3d-components/map",
+    "extends": "",
+    "constructor": "new MapSurfaceParticleScan(runtime: MapRuntime, options?: MapSurfaceScanOptions)",
+    "options": [],
+    "dataTypes": [],
+    "properties": [],
+    "methods": [
+      {
+        "signature": "setOptions(patch: Partial<ScanOptions>): void",
+        "description": "校验后更新，几何变更延迟120ms合并。"
+      },
+      {
+        "signature": "setData(buildings: ScanBuilding[]): void",
+        "description": "替换完整建筑数据。"
+      },
+      {
+        "signature": "getStats(): ScanStats",
+        "description": "请求和实际间距、粒子数、警告与重建耗时快照。"
+      },
+      {
+        "signature": "dispose(): void",
+        "description": "释放图层、资源、监听与计时器；幂等。"
+      }
+    ],
+    "examples": []
+  },
+  {
     "name": "MeshReflectorMaterial",
     "summary": "实时平面反射材质。基于 MeshStandardMaterial，通过虚拟镜像相机将场景渲染到 RenderTarget，再合成到表面。支持多通道模糊、深度感知模糊、法线贴图扰动和扭曲贴图。适用于镜面、地板反射、水面等效果。",
     "importPath": "@a3d/a3d-components/material",
@@ -1730,6 +2161,62 @@
     ],
     "examples": [
       "import { Rack } from '@a3d/a3d-components/core';\n\n// 4 货位 × 3 层、深 1m 的等分货架，每货位一块 60% 宽层板\nconst rack = new Rack({\n  data: { row: 4, col: 3, width: 1.2, height: 0.8, depth: 1, goodsPlank: '60' },\n});\nscene.add(rack);\n\n// 数据驱动重建：只改层数，其余沿用\nrack.set({ col: 5 });\n\n// 逐货位宽度 + 逐层高度 + 最底层层板\nrack.set({\n  row: [1, 2, 1],\n  col: [0.5, 1, 1.5],\n  firstplane: true,\n});\n\n// 显式层板：完全自定义每块层板的位置与尺寸\nrack.set({\n  goodsPlank: [{ position: { x: 1, y: 1, z: -0.5 }, width: 0.6, depth: 0.9 }],\n});"
+    ]
+  },
+  {
+    "name": "ScreenLabel",
+    "summary": "固定 CSS 像素标签；普通透视、正交与地图共享相机通用。独立使用时调用 dispose；交给场景引擎后由引擎统一释放，不能重复释放。",
+    "importPath": "@a3d/a3d-components/labels",
+    "extends": "",
+    "constructor": "new ScreenLabel(options?: ScreenLabelOptions)",
+    "options": [
+      {
+        "name": "text",
+        "type": "string",
+        "default": "&#x27;&#x27;",
+        "description": "未提供贴图时的文字"
+      },
+      {
+        "name": "texture",
+        "type": "THREE.Texture",
+        "default": "—",
+        "description": "外部贴图由调用者拥有，dispose 不释放"
+      },
+      {
+        "name": "widthPx",
+        "type": "number",
+        "default": "180",
+        "description": "显示宽度 CSS 像素，范围 (0,2048]"
+      },
+      {
+        "name": "heightPx",
+        "type": "number",
+        "default": "48",
+        "description": "显示高度 CSS 像素"
+      },
+      {
+        "name": "anchor",
+        "type": "[number,number]",
+        "default": "[0.5,0]",
+        "description": "归一化锚点"
+      },
+      {
+        "name": "depthTest",
+        "type": "boolean",
+        "default": "true",
+        "description": "是否被场景几何遮挡"
+      }
+    ],
+    "dataTypes": [],
+    "properties": [],
+    "methods": [
+      {
+        "signature": "dispose(): void",
+        "description": "脱离父节点并幂等释放材质及内部创建的贴图。"
+      }
+    ],
+    "examples": [
+      "import { createScreenLabel } from &#x27;@a3d/a3d-components/labels&#x27;;\nconst label = createScreenLabel({ text: &#x27;机房&#x27; });\nscene.add(label);\n// 独立使用的清理：\nlabel.dispose();"
     ]
   },
   {

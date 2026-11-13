@@ -1,6 +1,11 @@
 {
   "$schema": "https://typedoc.org/schema.json",
-  "entryPoints": ["src/index.ts"],
+  "entryPoints": [
+    "src/index.ts",
+    "src/map/index.ts",
+    "src/scatter/index.ts",
+    "src/map-design/index.ts"
+  ],
   "entryPointStrategy": "expand",
   "out": "docs/api",
   "name": "@a3d/a3d-components",
@@ -14,5 +19,7 @@
   },
   "categorizeByGroup": true,
   "searchInComments": true,
-  "sort": ["source-order"]
+  "sort": [
+    "source-order"
+  ]
 }

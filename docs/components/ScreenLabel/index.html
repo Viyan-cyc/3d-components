@@ -1,0 +1,7 @@
+<div class="page"><h2>ScreenLabel</h2><span class="tag">import <code>@a3d/a3d-components/labels</code></span><p class="desc">固定 CSS 像素标签；普通透视、正交与地图共享相机通用。独立使用时调用 dispose；交给场景引擎后由引擎统一释放，不能重复释放。</p><div class="demo-card"><canvas></canvas><div class="demo-ctrl"></div></div>
+<p>交互演示使用本地示意数据，不代表真实地理信息。可拖拽、滚轮缩放并调整右侧参数。</p>
+<h3>Creation</h3><div class="sig">new ScreenLabel(options?: ScreenLabelOptions)</div><h4>Parameters — <code>ScreenLabelOptions</code></h4><table class="pt"><tbody><tr><td>text</td><td>string</td><td>&#x27;&#x27;</td><td>未提供贴图时的文字</td></tr><tr><td>texture</td><td>THREE.Texture</td><td>—</td><td>外部贴图由调用者拥有，dispose 不释放</td></tr><tr><td>widthPx</td><td>number</td><td>180</td><td>显示宽度 CSS 像素，范围 (0,2048]</td></tr><tr><td>heightPx</td><td>number</td><td>48</td><td>显示高度 CSS 像素</td></tr><tr><td>anchor</td><td>[number,number]</td><td>[0.5,0]</td><td>归一化锚点</td></tr><tr><td>depthTest</td><td>boolean</td><td>true</td><td>是否被场景几何遮挡</td></tr></tbody></table><div class="method"><div class="sig">dispose(): void</div><p>脱离父节点并幂等释放材质及内部创建的贴图。</p></div><pre><code class="language-ts">import { createScreenLabel } from &#x27;@a3d/a3d-components/labels&#x27;;
+const label = createScreenLabel({ text: &#x27;机房&#x27; });
+scene.add(label);
+// 独立使用的清理：
+label.dispose();</code></pre></div>

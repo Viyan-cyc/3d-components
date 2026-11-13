@@ -239,6 +239,8 @@ export interface EventHandlers {
  * Compatible with `OrbitControls` and other Three.js controls.
  */
 export interface ControlsLike {
+
+  /** 设为 false 时控制器被临时禁用（交互期间由组件写入）。 */
   enabled?: boolean;
 }
 

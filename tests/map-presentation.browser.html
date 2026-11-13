@@ -1,0 +1,33 @@
+<!doctype html><meta charset="utf-8"><title>MapPresentation functional checks</title><div id="map" style="height:400px"></div><pre id="result">RUNNING</pre>
+<script type="module">
+import {MapRuntime,MapPresentation} from '../src/map/index.ts';
+const out=document.querySelector('#result'),lines=[];
+const assert=(v,m)=>{if(!v)throw Error(m);lines.push('PASS '+m);out.textContent=lines.join('\n');};
+let runtime,p;
+try {
+ runtime=await MapRuntime.create({host:document.querySelector('#map'),style:'https://tiles.openfreemap.org/styles/liberty',origin:[114.06,22.54],zoom:16});
+ const map=runtime.map;let errors=[];map.on('error',e=>errors.push(String(e.error)));
+ const before=map.getStyle();const original=JSON.stringify(before.layers);
+ p=new MapPresentation(map);assert(map.getLayer('sh-buildings-3d'),'default buildings installed');
+ p.updateSurface('building',{visible:false,color:'#abcdef'});
+ assert(map.getLayoutProperty('sh-buildings-3d','visibility')==='none'&&map.getLayoutProperty('sh-shadow','visibility')==='none','building and shadow hidden');
+ p.setTheme('dark');assert(map.getPaintProperty('sh-buildings-3d','fill-extrusion-color')==='#abcdef','theme retains explicit color');
+ p.applyState({theme:'light',view:'3d',pitch:45,overrides:{}});
+ assert(map.getPaintProperty('sh-buildings-3d','fill-extrusion-color')!=='#abcdef','full restore clears color');
+ assert(map.getLayoutProperty('sh-buildings-3d','visibility')!=='none','full restore shows building');
+ p.updateSurface('water',{color:'#aabbcc'});const saved=p.getState();
+ await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('style reload timeout')),30000);map.once('style.load',()=>{clearTimeout(timer);resolve();});map.setStyle(before,{diff:false});});
+ const water=map.getStyle().layers.find(l=>l.type==='fill'&&l['source-layer']==='water');
+ assert(map.getPaintProperty(water.id,'fill-color')==='#aabbcc','style reload reapplies override');
+ assert(JSON.stringify(p.getState())===JSON.stringify(saved),'style reload keeps state');
+ p.dispose();p=undefined;
+ assert(!map.getLayer('sh-buildings-3d')&&!map.getSource('sh-rounded-main'),'owned map resources released');
+ const normalize=l=>{const x={minzoom:0,maxzoom:24,layout:{},paint:{},...l};const sorted=v=>Array.isArray(v)?v.map(sorted):v&&typeof v==='object'?Object.fromEntries(Object.keys(v).sort().map(k=>[k,sorted(v[k])])):v;return JSON.stringify(sorted(x));};
+ const after=map.getStyle().layers;const diffs=before.layers.flatMap((l,i)=>normalize(l)===normalize(after[i])?[]:[{before:l,after:after[i]}]);
+ assert(!diffs.length,'original layer properties restored '+JSON.stringify(diffs.slice(0,2)));
+ assert(!document.querySelector('canvas[id^="scene3d-map-shadow-"]'),'shadow canvas released');
+ p=new MapPresentation(map);p.dispose();p=undefined;assert(!map.getLayer('sh-buildings-3d'),'recreate and dispose');
+ assert(errors.length===0,'no MapLibre errors: '+errors.join(';'));
+ out.textContent+='\nALL PASS';
+}catch(e){out.textContent+='\nFAIL '+e.stack;}finally{p?.dispose();runtime?.dispose();}
+</script>

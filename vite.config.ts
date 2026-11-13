@@ -7,7 +7,7 @@ export default defineConfig({
     dts({
       entryRoot: 'src',
       outDir: ['dist/es', 'dist/cjs'],
-      tsconfigPath: './tsconfig.json',
+      tsconfigPath: './tsconfig.app.json',
       rollupTypes: true,
     }),
   ],
@@ -15,6 +15,10 @@ export default defineConfig({
     lib: {
       entry: {
         index: resolve(__dirname, 'src/index.ts'),
+        scatter: resolve(__dirname, 'src/scatter/index.ts'),
+        'map-design': resolve(__dirname, 'src/map-design/index.ts'),
+        labels: resolve(__dirname, 'src/labels/index.ts'),
+        map: resolve(__dirname, 'src/map/index.ts'),
         core: resolve(__dirname, 'src/core/index.ts'),
         heat: resolve(__dirname, 'src/heat/index.ts'),
         material: resolve(__dirname, 'src/material/index.ts'),
@@ -28,7 +32,7 @@ export default defineConfig({
       },
     },
     rollupOptions: {
-      external: ['three', 'gsap', 'three-bvh-csg', 'three-mesh-bvh'],
+      external: id => ['@turf/turf', 'maplibre-gl', 'three', 'gsap', 'three-bvh-csg', 'three-mesh-bvh'].includes(id) || id.startsWith('three/'),
       output: [
         {
           format: 'es',

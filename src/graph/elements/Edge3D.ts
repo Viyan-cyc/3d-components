@@ -119,8 +119,8 @@ export class Edge3D extends THREE.Group implements IUpdatable, IDisposable {
   /** 终点 id。 */
   readonly targetId: NodeId;
 
-  /** 边形态。 */
-  readonly type: EdgeType;
+  /** 边形态。（有意覆盖 `THREE.Group.type` 基类属性） */
+  declare readonly type: EdgeType;
 
   /** `'path'` 形态的管道半径。 */
   private readonly pathRadius: number;
