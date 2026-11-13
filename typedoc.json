@@ -2,9 +2,7 @@
   "$schema": "https://typedoc.org/schema.json",
   "entryPoints": [
     "src/index.ts",
-    "src/map/index.ts",
-    "src/scatter/index.ts",
-    "src/map-design/index.ts"
+    "src/map/index.ts"
   ],
   "entryPointStrategy": "expand",
   "out": "docs/api",

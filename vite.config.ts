@@ -15,8 +15,6 @@ export default defineConfig({
     lib: {
       entry: {
         index: resolve(__dirname, 'src/index.ts'),
-        scatter: resolve(__dirname, 'src/scatter/index.ts'),
-        'map-design': resolve(__dirname, 'src/map-design/index.ts'),
         labels: resolve(__dirname, 'src/labels/index.ts'),
         map: resolve(__dirname, 'src/map/index.ts'),
         core: resolve(__dirname, 'src/core/index.ts'),

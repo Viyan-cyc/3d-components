@@ -138,26 +138,6 @@
         "types": "./dist/cjs/map.d.ts",
         "default": "./dist/cjs/map.cjs"
       }
-    },
-    "./scatter": {
-      "import": {
-        "types": "./dist/es/scatter.d.ts",
-        "default": "./dist/es/scatter.js"
-      },
-      "require": {
-        "types": "./dist/cjs/scatter.d.ts",
-        "default": "./dist/cjs/scatter.cjs"
-      }
-    },
-    "./map-design": {
-      "import": {
-        "types": "./dist/es/map-design.d.ts",
-        "default": "./dist/es/map-design.js"
-      },
-      "require": {
-        "types": "./dist/cjs/map-design.d.ts",
-        "default": "./dist/cjs/map-design.cjs"
-      }
     }
   },
   "sideEffects": false,

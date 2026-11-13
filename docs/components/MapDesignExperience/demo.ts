@@ -1,4 +1,0 @@
-import {createMapDesign,validateMapDesignPreset,type MapDesignHandle} from '../../../src/map-design';
-export function initDemo(canvas:HTMLCanvasElement,ctrl:HTMLElement){const host=document.createElement('div');host.style.cssText='height:480px;position:relative;width:100%';canvas.hidden=true;canvas.after(host);const abort=new AbortController();let api:MapDesignHandle|undefined;const label=document.createElement('span');label.textContent='正在加载在线地图（未启用地标）';ctrl.append(label);
- void fetch(new URL('./preset.json',import.meta.url),{signal:abort.signal}).then(r=>r.json()).then(p=>createMapDesign(host,validateMapDesignPreset(p),{signal:abort.signal})).then(x=>{if(abort.signal.aborted){x.dispose();return;}api=x;label.textContent='在线地图已加载；本示例不含地标';}).catch(e=>{if(!abort.signal.aborted)label.textContent=String(e);});
- return ()=>{abort.abort();api?.dispose();host.remove();canvas.hidden=false;label.remove();};}

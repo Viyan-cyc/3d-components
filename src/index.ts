@@ -50,4 +50,3 @@ export type * from './types';
 
 export * from './labels';
 
-export * from './scatter';
