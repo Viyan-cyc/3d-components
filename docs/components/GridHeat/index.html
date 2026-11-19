@@ -1,0 +1,41 @@
+<!-- Generated API. Edit component source; put manual additions in notes.md. -->
+<div class="page"><h2>GridHeat</h2>
+<span class="tag">import <code>@a3d/a3d-components/map</code></span>
+
+<p class="desc">经纬度栅格热力。接收0–255整数值，通过共享HeatField分档着色，支持空数据、独立显示开关和实时更新。</p>
+<div class="demo-card"><canvas aria-label="组件交互演示"></canvas><div class="demo-ctrl"></div></div>
+<h3>Constructor</h3><div class="sig">new GridHeat(map: Map$1, field: HeatField): GridHeat</div>
+<h4>Parameters — <code>Controls</code></h4><table class="pt"><thead><tr><th>参数</th><th>类型</th><th>默认值</th><th>说明</th></tr></thead><tbody><tr><td>origin</td><td>object</td><td>[121.49517,31.24194]</td><td>栅格原点，经纬度；</td></tr>
+<tr><td>cellSizeMeters</td><td>number</td><td>14</td><td>中心间距；米</td></tr>
+<tr><td>bins</td><td>number</td><td>5</td><td>档数；</td></tr>
+<tr><td>colorMode</td><td>string</td><td>&quot;five&quot;</td><td>双色或五色插值；</td></tr>
+<tr><td>colors</td><td>object</td><td>[&quot;#CCFEC2&quot;,&quot;#78EE95&quot;,&quot;#FFF05C&quot;,&quot;#FFAC4D&quot;,&quot;#FF5757&quot;]</td><td>颜色节点；</td></tr>
+<tr><td>sizeStart</td><td>number</td><td title="0.7857142857142857">≈0.79</td><td>首档边长比例；</td></tr>
+<tr><td>sizeEnd</td><td>number</td><td title="0.7857142857142857">≈0.79</td><td>末档边长比例；</td></tr>
+<tr><td>alphaStart</td><td>number</td><td>1</td><td>首档不透明度；</td></tr>
+<tr><td>alphaEnd</td><td>number</td><td>1</td><td>末档不透明度；</td></tr>
+<tr><td>breaks</td><td>object</td><td>[0.45,0.68,0.73,0.75]</td><td>非均匀分界；</td></tr>
+<tr><td>bandMode</td><td>string</td><td>&quot;thresholds&quot;</td><td>均匀/非均匀分档；</td></tr>
+<tr><td>threshold</td><td>number</td><td>0.17</td><td>最低显示值/255；</td></tr>
+<tr><td>colorBlur</td><td>number</td><td>2.63</td><td>颜色平滑标准差；单元</td></tr></tbody></table>
+<p>本表是调节面板参数；完整构造参数见上方接口。未列出的可选参数不推断默认值。</p>
+
+<h3>Properties</h3><table class="pt"><thead><tr><th>属性</th><th>类型</th><th>说明</th></tr></thead><tbody><tr><td>id</td><td><code>string</code></td><td></td></tr><tr><td>field</td><td><code>HeatField</code></td><td></td></tr></tbody></table>
+<h3>Methods</h3><div class="method"><div class="sig" style="overflow-wrap:anywhere;white-space:pre-wrap">GridHeat.setData(data: readonly HeatRecord[]): void</div><p>更新业务数据；空数组清空，不补入模拟数据。</p></div>
+<div class="method"><div class="sig" style="overflow-wrap:anywhere;white-space:pre-wrap">GridHeat.setOptions(p: Partial&lt;HeatOptions&gt;): void</div><p>验证并更新选项，通过公开接口立即应用。</p></div>
+<div class="method"><div class="sig" style="overflow-wrap:anywhere;white-space:pre-wrap">GridHeat.setVisible(value: boolean): void</div><p>只切换该地面栅格显示，不改变共享数据或建筑染色。</p></div>
+<div class="method"><div class="sig" style="overflow-wrap:anywhere;white-space:pre-wrap">GridHeat.getVisible(): boolean</div><p>读取地面栅格开关。</p></div>
+<div class="method"><div class="sig" style="overflow-wrap:anywhere;white-space:pre-wrap">GridHeat.dispose(): void</div><p>幂等释放自身资源及监听；借用资源由其创建者管理。</p></div>
+<h3>使用限制</h3><p style="white-space:pre-wrap;overflow-wrap:anywhere">先创建HeatField，再传入已创建的MapLibre map。setData/setOptions修改共享场，其他使用同一场的组件也会更新；setVisible仅影响地面格子。</p>
+<p style="white-space:pre-wrap;overflow-wrap:anywhere">value为0–255整数；同一单元不允许重复数据。空数组不补演示数据；无数据孔洞与范围外不着色。格子缩小的视觉间隙仍属该单元有效范围。</p>
+<p style="white-space:pre-wrap;overflow-wrap:anywhere">五档默认颜色及非均匀分界来自HeatField默认配置。尺寸、透明度同样按档插值；threshold按value/255过滤。示例参数表描述HeatField配置，构造函数的field应传实例。</p>
+<p style="white-space:pre-wrap;overflow-wrap:anywhere">dispose不释放借用的map或field。共享场由创建者在所有消费者释放后销毁。</p>
+<h3>Examples</h3><pre><code class="language-ts">import { HeatField, GridHeat } from &#39;@a3d/a3d-components/map&#39;;
+const field = new HeatField();
+const grid = new GridHeat(map, field);
+field.setData([{ lng: 121.49517, lat: 31.24194, value: 180 }]);
+grid.setOptions({ alphaStart: 0.8, alphaEnd: 0.8 });
+grid.setVisible(false); // 不影响使用同一场的建筑染色
+grid.dispose();
+field.dispose(); // 所有消费者释放后再释放共享场</code></pre>
+</div>

@@ -75,3 +75,6 @@ export * from './cloneDeep';
 export { DynamicFont } from './dynamicFont';
 export type { DynamicFontOptions, FontData, FontChar } from './dynamicFont';
 export { DistanceTransform } from './distanceTransform';
+
+export {attemptComponent} from './component-boundary';
+export type {ComponentResult} from './component-boundary';

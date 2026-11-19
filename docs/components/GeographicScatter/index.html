@@ -1,0 +1,4 @@
+<div class="page"><h2>GeographicScatter</h2><span class="tag">import <code>@a3d/a3d-components/map</code></span><p class="desc">经纬度散点与屏幕网格聚合。借用地图投影，固定CSS像素大小；与0–1逻辑坐标的LogicalScatter分别使用。</p><div class="demo-card"><canvas aria-label="组件交互演示"></canvas><div class="demo-ctrl"></div></div><h3>Constructor</h3><div class="sig">new GeographicScatter(map, config)</div><h3>Methods</h3><p>setData(data)、setOptions(options)、setVisible(visible)、getConfig()、dispose()</p><h3>使用说明</h3><p>默认业务数据为空。演示显式提供模拟数据；销毁仅释放自身资源，不销毁借用的地图和模型。</p><h3>Examples</h3><pre><code class="language-ts">const scatter = new GeographicScatter(map, {data: [{id: &quot;event&quot;, lng: 121.5, lat: 31.24}]});
+scatter.setOptions({pointRadius: 4});
+scatter.setVisible(false);
+scatter.dispose();</code></pre></div>

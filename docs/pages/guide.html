@@ -24,10 +24,10 @@ import { Util } from '@a3d/a3d-components/utils';</code></pre>
   <h3>可选地图与标签</h3>
   <p>地图能力从 <code>/map</code> 独立引入，需额外安装 <code>maplibre-gl</code> 与 <code>@turf/turf</code>。普通场景使用 <code>/labels</code> 标签无需启用地图。</p>
   <pre><code class="language-bash">npm install maplibre-gl@5.24.0 @turf/turf@7.2.0</code></pre>
-  <pre><code class="language-ts">import { MapRuntime, MapPresentation } from '@a3d/a3d-components/map';
+  <pre><code class="language-ts">import { MapExperience } from '@a3d/a3d-components/map';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { createScreenLabel } from '@a3d/a3d-components/labels';</code></pre>
-  <p>地图接入从 <a href="#MapRuntime">MapRuntime</a> 开始；主题与外观见 <a href="#MapPresentation">MapPresentation</a>；旧散点与地图热力接口已撤下，重建完成后另行接入，标签见 <a href="#ScreenLabel">ScreenLabel</a>。</p>
+  <p>地图接入从 <a href="#MapExperience">MapExperience</a> 开始（包含主题与外观）；叠加 GridHeat、BuildingTint、GeographicScatter 和 SurfaceParticleScan，标签见 <a href="#ScreenLabel">ScreenLabel</a>。</p>
   <h3>快速示例</h3>
   <pre><code class="language-ts">import * as THREE from 'three';
 import { Grid } from '@a3d/a3d-components/core';
@@ -43,7 +43,7 @@ scene.add(grid);</code></pre>
       <tr><td><code>/heat</code></td><td>热力组件</td><td><code>HeatMap</code> (canvas heatmap texture)</td></tr>
       <tr><td><code>/material</code></td><td>材质组件</td><td><code>MeshReflectorMaterial</code> (extends THREE.MeshStandardMaterial)</td></tr>
       <tr><td><code>/utils</code></td><td>工具类</td><td><code>Util</code> 命名空间 (math/color/geometry)</td></tr>
-      <tr><td><code>/map</code></td><td>可选地理地图</td><td>MapRuntime · MapPresentation · MapSurfaceParticleScan</td></tr>
+      <tr><td><code>/map</code></td><td>可选地理地图</td><td>MapExperience · SurfaceParticleScan</td></tr>
       <tr><td><code>/labels</code></td><td>屏幕尺寸标签</td><td>ScreenLabel · createScreenLabel</td></tr>
     </tbody>
   </table>

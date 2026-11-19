@@ -1,0 +1,36 @@
+<!-- Generated API. Edit component source; put manual additions in notes.md. -->
+<div class="page"><h2>LogicalScatter</h2>
+<span class="tag">import <code>@a3d/a3d-components/map</code></span>
+
+<p class="desc">逻辑坐标散点与缩放聚合。接收0–1的x/y坐标，标记保持固定CSS尺寸；不接收经纬度，也不自动投影到地图。</p>
+<div class="demo-card"><canvas aria-label="组件交互演示"></canvas><div class="demo-ctrl"></div></div>
+<h3>Constructor</h3><div class="sig">new LogicalScatter(host: HTMLElement, options?: ScatterPatch, data?: readonly ScatterPoint[]): LogicalScatter</div>
+<h4>Parameters — <code>Controls</code></h4><table class="pt"><thead><tr><th>参数</th><th>类型</th><th>默认值</th><th>说明</th></tr></thead><tbody><tr><td>pointRadius</td><td>number</td><td>3.4</td><td>普通点半径；px；2–8</td></tr>
+<tr><td>clusterPinWidth</td><td>number</td><td>24</td><td>图钉宽度；px；16–40</td></tr>
+<tr><td>clusterDistance</td><td>number</td><td>28</td><td>聚合距离；px；12–60</td></tr>
+<tr><td>minClusterCount</td><td>number</td><td>9</td><td>最小聚合数量；个；3–16</td></tr>
+<tr><td>markerStrokeWidth</td><td>number</td><td>1.5</td><td>标记描边；px；0–5</td></tr>
+<tr><td>countFontSize</td><td>number</td><td>16</td><td>数量字号；px；10–22</td></tr>
+<tr><td>countFontWeight</td><td>number</td><td>500</td><td>数量字重；；400–900</td></tr>
+<tr><td>countStrokeWidth</td><td>number</td><td>0</td><td>文字描边；px；0–4</td></tr>
+<tr><td>selectedStrokeWidth</td><td>number</td><td>2</td><td>选中描边；px；1–5</td></tr></tbody></table>
+<p>本表是调节面板参数；完整构造参数见上方接口。未列出的可选参数不推断默认值。</p>
+
+<h3>Properties</h3><table class="pt"><thead><tr><th>属性</th><th>类型</th><th>说明</th></tr></thead><tbody><tr><td>canvas</td><td><code>HTMLCanvasElement</code></td><td></td></tr></tbody></table>
+<h3>Methods</h3><div class="method"><div class="sig" style="overflow-wrap:anywhere;white-space:pre-wrap">LogicalScatter.setData(data: readonly ScatterPoint[]): void</div><p>更新业务数据；空数组清空，不补入模拟数据。</p></div>
+<div class="method"><div class="sig" style="overflow-wrap:anywhere;white-space:pre-wrap">LogicalScatter.setOptions(patch: ScatterPatch): void</div><p>验证并更新选项，通过公开接口立即应用。</p></div>
+<div class="method"><div class="sig" style="overflow-wrap:anywhere;white-space:pre-wrap">LogicalScatter.getOptions(): ScatterOptions</div><p>读取当前配置。</p></div>
+<div class="method"><div class="sig" style="overflow-wrap:anywhere;white-space:pre-wrap">LogicalScatter.setZoom(value: number): void</div><p>设置0–1逻辑缩放并重新聚合。</p></div>
+<div class="method"><div class="sig" style="overflow-wrap:anywhere;white-space:pre-wrap">LogicalScatter.select(id: string): void</div></div>
+<div class="method"><div class="sig" style="overflow-wrap:anywhere;white-space:pre-wrap">LogicalScatter.getState(…)</div><details><summary>完整签名</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere">getState(): { zoomTarget: number; zoomCurrent: number; selectedId: string; pointCount: number; width: number; height: number; dpr: number; markers: Marker[]; pendingFrame: boolean; disposed: boolean; }</pre></details><p>读取当前逻辑缩放、标记及运行状态。</p></div>
+<div class="method"><div class="sig" style="overflow-wrap:anywhere;white-space:pre-wrap">LogicalScatter.resize(): void</div><p>按宿主容器重新调整显示尺寸。</p></div>
+<div class="method"><div class="sig" style="overflow-wrap:anywhere;white-space:pre-wrap">LogicalScatter.dispose(): void</div><p>幂等释放自身资源及监听；借用资源由其创建者管理。</p></div>
+<h3>使用限制</h3><p style="white-space:pre-wrap;overflow-wrap:anywhere">data为{id,x,y,label?}数组，id唯一，x/y均在0–1内。聚合依据逻辑缩放网格，不能与经纬度地图聚合混用。</p>
+<p style="white-space:pre-wrap;overflow-wrap:anywhere">默认业务数据为空；示例页显式载入模拟数据。setData与setOptions原位更新，dispose移除自有画布和监听。</p>
+<h3>Examples</h3><pre><code class="language-ts">import { LogicalScatter } from &#39;@a3d/a3d-components/map&#39;;
+const scatter = new LogicalScatter(container);
+scatter.setData([{ id: &#39;fault-1&#39;, x: 0.45, y: 0.55 }]);
+scatter.setOptions({ pointRadius: 4, markerTone: &#39;red&#39; });
+scatter.setZoom(0.6);
+scatter.dispose();</code></pre>
+</div>

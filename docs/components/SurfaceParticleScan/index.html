@@ -1,0 +1,6 @@
+<div class="page"><h2>SurfaceParticleScan</h2><span class="tag">import <code>@a3d/a3d-components/map</code></span><p class="desc">贴合建筑表面的粒子扫描。借用完整高度建筑轮廓和模型几何，保留宿主材质。地图接入使用attachSurfaceParticleScan，地图和模型由宿主提供。</p><div class="demo-card"><canvas aria-label="组件交互演示"></canvas><div class="demo-ctrl"></div></div><h3>Constructor</h3><div class="sig">new SurfaceParticleScan(invalidate, options)</div><h3>Methods</h3><p>setData(data)、setOptions(options)、setFrame(growth, dpr, width, height, visible)、tick(deltaSeconds)、pause()、play()、restart()、seek(progress)、dispose()</p><h3>使用说明</h3><p>默认业务数据为空。演示显式提供模拟数据；销毁仅释放自身资源，不销毁借用的地图和模型。</p><h3>Examples</h3><pre><code class="language-ts">const scan = new SurfaceParticleScan(invalidate, {enabled: true});
+scene.add(scan);
+scan.setData({buildings, meshes});
+scan.restart();
+// 宿主每帧调用setFrame与tick，关闭页面时释放
+scan.dispose();</code></pre></div>

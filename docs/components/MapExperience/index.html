@@ -1,0 +1,77 @@
+<!-- Generated API. Edit component source; put manual additions in notes.md. -->
+<div class="page"><h2>MapExperience</h2>
+<span class="tag">import <code>@a3d/a3d-components/map</code></span>
+
+<p class="desc">完整地图体验：统一管理底图、建筑、光影、双主题及地图交互。地图统一使用此入口，不要在同一容器创建两个地图。</p>
+<div class="demo-card"><canvas aria-label="组件交互演示"></canvas><div class="demo-ctrl"></div></div>
+<h3>Constructor</h3><div class="sig">new MapExperience(options: MapExperienceOptions): MapExperience</div>
+<h4>Parameters — <code>Controls</code></h4><table class="pt"><thead><tr><th>参数</th><th>类型</th><th>默认值</th><th>说明</th></tr></thead><tbody><tr><td>ground</td><td>string</td><td>&quot;#EFF2F6&quot;</td><td>地面；sRGB</td></tr>
+<tr><td>road</td><td>string</td><td>&quot;#EAEDF1&quot;</td><td>道路；sRGB</td></tr>
+<tr><td>roadOutline</td><td>string</td><td>&quot;#EFF2F6&quot;</td><td>道路描边；sRGB</td></tr>
+<tr><td>roadOutlineWidth</td><td>number</td><td>0</td><td>描边粗细；倍率；0–2</td></tr>
+<tr><td>water</td><td>string</td><td>&quot;#CEE3FD&quot;</td><td>水域；sRGB</td></tr>
+<tr><td>green</td><td>string</td><td>&quot;#86EA61&quot;</td><td>绿地；sRGB</td></tr>
+<tr><td>greenParkOpacity</td><td>number</td><td>0.5</td><td>公园不透明度；0–1；0–1</td></tr>
+<tr><td>greenWoodOpacity</td><td>number</td><td>0.49</td><td>林地不透明度；0–1；0–1</td></tr>
+<tr><td>greenGrassOpacity</td><td>number</td><td>0.28</td><td>草地不透明度；0–1；0–1</td></tr>
+<tr><td>greenOtherOpacity</td><td>number</td><td>0.42</td><td>其他绿地不透明度；0–1；0–1</td></tr>
+<tr><td>districts</td><td>boolean</td><td>false</td><td>区界线；开关</td></tr>
+<tr><td>placeColor</td><td>string</td><td>&quot;#C2C2C2&quot;</td><td>行政文字；sRGB</td></tr>
+<tr><td>roadMajorColor</td><td>string</td><td>&quot;#9E9E9E&quot;</td><td>主干道文字；sRGB</td></tr>
+<tr><td>roadMinorColor</td><td>string</td><td>&quot;#999999&quot;</td><td>次干道文字；sRGB</td></tr>
+<tr><td>roadLabelDensity</td><td>number</td><td>0.05</td><td>道路文字数量；倍率；0–1</td></tr>
+<tr><td>labelHalo</td><td>string</td><td>&quot;#FFFFFF&quot;</td><td>文字描边色；sRGB</td></tr>
+<tr><td>labelSize</td><td>number</td><td>0.65</td><td>字号倍率；倍率；0.6–1.8</td></tr>
+<tr><td>skyColor</td><td>string</td><td>&quot;#C2E3FF&quot;</td><td>天空；sRGB</td></tr>
+<tr><td>road3DDarken</td><td>number</td><td>0.05</td><td>3D道路加深；倍率；0–1</td></tr>
+<tr><td>building</td><td>string</td><td>&quot;#FFFFFF&quot;</td><td>建筑；sRGB</td></tr>
+<tr><td>buildingGlow</td><td>number</td><td>1</td><td>材质发光；倍率；0–1</td></tr>
+<tr><td>buildingShadeStrength</td><td>number</td><td>0.2</td><td>暗面强度；倍率；0–1</td></tr>
+<tr><td>buildingGradient</td><td>number</td><td>0.35</td><td>暗面上下渐变；倍率；0–1</td></tr>
+<tr><td>buildingTopLight</td><td>number</td><td>1</td><td>顶部光照；倍率；0–1</td></tr>
+<tr><td>buildingBottomLight</td><td>number</td><td>1</td><td>底部补光；倍率；0–1</td></tr>
+<tr><td>buildingFillLight</td><td>number</td><td>1</td><td>暗面补光；倍率；0–1</td></tr>
+<tr><td>buildingEdgeShadow</td><td>number</td><td>1</td><td>建筑层次；倍率；0–1</td></tr>
+<tr><td>lightColor</td><td>string</td><td>&quot;#FFFFFF&quot;</td><td>光照颜色；sRGB</td></tr>
+<tr><td>intensity</td><td>number</td><td>0</td><td>明暗对比；倍率；0–1</td></tr>
+<tr><td>azimuth</td><td>number</td><td>164</td><td>光照方位；°；0–360</td></tr>
+<tr><td>altitude</td><td>number</td><td>45</td><td>光照高度；°；0–90</td></tr>
+<tr><td>pearlColor</td><td>string</td><td>&quot;#FFFFFF&quot;</td><td>地标颜色；sRGB</td></tr>
+<tr><td>pearlBrightness</td><td>number</td><td>4</td><td>地标亮度；倍率；0–4</td></tr>
+<tr><td>pearlGlow</td><td>number</td><td>0.02</td><td>地标发光；倍率；0–1</td></tr>
+<tr><td>pearlRoughness</td><td>number</td><td>0.92</td><td>地标粗糙度；倍率；0.35–1</td></tr>
+<tr><td>pearlFillLight</td><td>number</td><td>0</td><td>地标暗部补光；倍率；-1–1</td></tr>
+<tr><td>pearlLightMatch</td><td>number</td><td>1</td><td>地标光影同步；倍率；0–1</td></tr>
+<tr><td>shadow</td><td>boolean</td><td>true</td><td>投影开关；开关</td></tr>
+<tr><td>shadowColor</td><td>string</td><td>&quot;#777A7E&quot;</td><td>投影颜色；sRGB</td></tr>
+<tr><td>shadowStrength</td><td>number</td><td>0.04</td><td>投影浓度；倍率；0–1</td></tr>
+<tr><td>shadowRange</td><td>number</td><td>3.35</td><td>投影范围；倍率；0.5–4</td></tr>
+<tr><td>shadowSoftness</td><td>number</td><td>0</td><td>投影虚化；倍率；0–2</td></tr></tbody></table>
+<p>本表是调节面板参数；完整构造参数见上方接口。未列出的可选参数不推断默认值。</p>
+<h4><code>MapExperienceOptions</code></h4><table class="pt"><thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead><tbody><tr><td>container</td><td><code>HTMLElement</code></td><td></td></tr><tr><td>style</td><td><code>string | StyleSpecification</code></td><td></td></tr><tr><td>center</td><td><code>[number, number]</code></td><td></td></tr><tr><td>zoom?</td><td><code>number</code></td><td></td></tr><tr><td>pitch?</td><td><code>number</code></td><td></td></tr><tr><td>bearing?</td><td><code>number</code></td><td></td></tr><tr><td>mode?</td><td><code>&quot;2d&quot; | &quot;3d&quot;</code></td><td></td></tr><tr><td>theme?</td><td><code>&quot;light&quot; | &quot;dark&quot;</code></td><td></td></tr><tr><td>parameters?</td><td><code>Partial&lt;MapParameters&gt;</code></td><td></td></tr><tr><td>assets?</td><td><code>{ ORIENTAL_PEARL_GLB_V3_BASE64?: string; HALIC_ORDINARY_BUILDINGS_V1?: unknown; }</code></td><td></td></tr><tr><td>onChange?</td><td><code>(state: unknown) =&gt; void</code></td><td></td></tr></tbody></table>
+<h3>Properties</h3><table class="pt"><thead><tr><th>属性</th><th>类型</th><th>说明</th></tr></thead><tbody><tr><td>map</td><td><code>Map$1</code></td><td></td></tr></tbody></table>
+<h3>Methods</h3><div class="method"><div class="sig" style="overflow-wrap:anywhere;white-space:pre-wrap">MapExperience.getView(): { center: [number, number]; zoom: number; bearing: number; pitch: number; targetPitch: number; mode: &quot;2d&quot; | &quot;3d&quot;; }</div><p>读取地图相机及目标俯仰。</p></div>
+<div class="method"><div class="sig" style="overflow-wrap:anywhere;white-space:pre-wrap">MapExperience.restoreView(v: { center: [number, number]; zoom: number; bearing: number; pitch: number; targetPitch: number; mode: &quot;2d&quot; | &quot;3d&quot;; }): void</div><p>恢复已验证的完整相机快照。</p></div>
+<div class="method"><div class="sig" style="overflow-wrap:anywhere;white-space:pre-wrap">MapExperience.getBuildingState(): { heightScale: number; growth: number; visible: boolean; }</div><p>读取当前普通建筑的满高比例heightScale、生长比例growth与visible；独立模型使用自己的变换，不应套用此比例。</p></div>
+<div class="method"><div class="sig" style="overflow-wrap:anywhere;white-space:pre-wrap">MapExperience.getParameters(…)</div><details><summary>完整签名</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere">getParameters(): { ground: string; road: string; roadOutline: string; roadOutlineWidth: number; water: string; green: string; greenParkOpacity: number; greenWoodOpacity: number; greenGrassOpacity: number; ... 32 more ...; shadowSoftness: number; }</pre></details><p>读取当前地图外观参数。</p></div>
+<div class="method"><div class="sig" style="overflow-wrap:anywhere;white-space:pre-wrap">MapExperience.setParameters(input: Partial&lt;MapParameters&gt;): void</div><p>验证并更新地图外观；样式加载期间保存待应用值。</p></div>
+<div class="method"><div class="sig" style="overflow-wrap:anywhere;white-space:pre-wrap">MapExperience.setTheme(theme: &quot;light&quot; | &quot;dark&quot;): void</div><p>切换light/dark主题并应用对应默认外观。</p></div>
+<div class="method"><div class="sig" style="overflow-wrap:anywhere;white-space:pre-wrap">MapExperience.setMode(mode: &quot;2d&quot; | &quot;3d&quot;): void</div><p>切换2d/3d地图视角。</p></div>
+<div class="method"><div class="sig" style="overflow-wrap:anywhere;white-space:pre-wrap">MapExperience.setPitch(value: number): void</div><p>设置15–75度目标俯仰。</p></div>
+<div class="method"><div class="sig" style="overflow-wrap:anywhere;white-space:pre-wrap">MapExperience.flyTo(center: [number, number], zoom?: number, offset?: [number, number]): void</div><p>按经纬度定位并平滑移动。</p></div>
+<div class="method"><div class="sig" style="overflow-wrap:anywhere;white-space:pre-wrap">MapExperience.setOutside(options: OutsideOptions): void</div><p>设置范围外表现；传null关闭。</p></div>
+<div class="method"><div class="sig" style="overflow-wrap:anywhere;white-space:pre-wrap">MapExperience.outsideDiagnostics(): { commits: number; queues: number[]; revision: number; committedKey: string; currentKey: string; }</div><p>读取范围外合成状态。</p></div>
+<div class="method"><div class="sig" style="overflow-wrap:anywhere;white-space:pre-wrap">MapExperience.diagnostics(): { timers: number; frames: number; idles: number; disposed: boolean; }</div><p>读取运行统计和释放状态，不用于业务数据。</p></div>
+<div class="method"><div class="sig" style="overflow-wrap:anywhere;white-space:pre-wrap">MapExperience.resize(): void</div><p>按宿主容器重新调整显示尺寸。</p></div>
+<div class="method"><div class="sig" style="overflow-wrap:anywhere;white-space:pre-wrap">MapExperience.dispose(): void</div><p>幂等释放自身资源及监听；借用资源由其创建者管理。</p></div>
+<h3>使用限制</h3><p style="white-space:pre-wrap;overflow-wrap:anywhere">容器必须为空且具有明确尺寸。style、center由应用提供；本示例采用在线底图及3D视角。构造默认mode为2d，示例的3D相机不是源码默认值。</p>
+<p style="white-space:pre-wrap;overflow-wrap:anywhere">地标通过assets显式注入，本页不内置原始地标模型。MapExperience拥有地图和自有资源；销毁前先释放挂接的业务图层。表面扫描通过 attachSurfaceParticleScan 接入共享深度宿主。</p>
+<h3>Examples</h3><pre><code class="language-ts">import { MapExperience } from &#39;@a3d/a3d-components/map&#39;;
+import &#39;maplibre-gl/dist/maplibre-gl.css&#39;;
+// container与styleUrl由应用提供；地标资产可通过assets显式传入。
+const scene = new MapExperience({ container, style: styleUrl,
+  center: [121.49517, 31.24194], mode: &#39;3d&#39;, zoom: 16.2 });
+scene.setParameters({ water: &#39;#CEE3FD&#39; });
+scene.setTheme(&#39;dark&#39;);
+scene.dispose();</code></pre>
+</div>

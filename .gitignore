@@ -4,3 +4,8 @@ docs/api
 *.tsbuildinfo
 .DS_Store
 Thumbs.db
+
+# Rebuildable documentation output and local delivery/debug artifacts
+/dist-docs/
+/3d-components.zip
+/.tmp-*.log

@@ -22,39 +22,3 @@ context.loadDemo=async n=>n==='C'?await new Promise(r=>resolveModule=r):{initDem
 const c=vm.runInContext('showPage("C")',context);await tick();await vm.runInContext('showPage("D")',context);
 resolveModule({initDemo(){mounts.push('C');}});await c;assert.deepEqual(mounts,['D']);
 console.log('PASS stale HTTP response and stale demo import cannot replace current page');
-// Execute the real MapRuntime; replace only MapLibre/WebGL boundary.
-const maps=[];const timers=new Set();
-class FakeMap {
- constructor(){this.events=new Map();this.layers=new Map();this.removed=0;maps.push(this);}
- on(n,f){if(!this.events.has(n))this.events.set(n,new Set());this.events.get(n).add(f);}
- once(n,f){this.on(n,f);}
- off(n,f){this.events.get(n)?.delete(f);}
- emit(n,event){for(const f of [...(this.events.get(n)??[])])f(event);}
- remove(){this.removed++;}
- setProjection(){}
- getLayer(id){return this.layers.get(id);}
- addLayer(layer){this.layers.set(layer.id,layer);layer.onAdd(this,{});}
- triggerRepaint(){}
-}
-const dom={createElement:()=>({style:{},remove(){this.removed=true;}})};
-const runtimeContext=vm.createContext({THREE,document:dom,DOMException,console,
- setTimeout:(fn,ms)=>{const t=setTimeout(fn,ms);timers.add(t);return t;},clearTimeout:t=>{timers.delete(t);clearTimeout(t);},
- maplibregl:{Map:FakeMap,MercatorCoordinate:{fromLngLat:()=>({x:0,y:0,z:0,meterInMercatorCoordinateUnits:()=>1})}}});
-const runtimeSource=read('src/map/MapRuntime.ts').replace(/^import .*;\r?\n/gm,'').replace(/^export /gm,'');
-vm.runInContext(compile(runtimeSource)+'\nglobalThis.Runtime=MapRuntime;',runtimeContext);
-const Runtime=runtimeContext.Runtime, options={host:{appendChild(){}},style:'test',origin:[0,0],loadTimeoutMs:1000};
-const pre=new AbortController();pre.abort();await assert.rejects(Runtime.create({...options,signal:pre.signal}),{name:'AbortError'});assert.equal(maps.length,0);
-const controller=new AbortController();const pending=Runtime.create({...options,signal:controller.signal});const rejected=assert.rejects(pending,{name:'AbortError'});
-controller.abort();assert.equal(maps[0].removed,1,'release synchronously on abort');await rejected;assert.equal(maps[0].removed,1);assert.equal(timers.size,0);assert([...maps[0].events.values()].every(s=>!s.size));
-const good=new AbortController();const success=Runtime.create({...options,signal:good.signal});maps[1].emit('load');const runtime=await success;good.abort();assert.equal(maps[1].removed,0);maps[1].layers.clear();maps[1].emit('style.load');assert(maps[1].getLayer('a3d-models'),'restore custom layer after style reload');runtime.dispose();runtime.dispose();assert.equal(maps[1].removed,1);
-const failed=Runtime.create(options);const failure=assert.rejects(failed,/fixture error/);maps[2].emit('error',{error:new Error('fixture error')});await failure;assert.equal(maps[2].removed,1);assert.equal(timers.size,0);
-console.log('PASS pre-abort, immediate loading cancellation, listener/timer cleanup, success/dispose, load error');
-// The actual demo teardown must forward cancellation to MapRuntime.
-const demoContext=vm.createContext({document:dom,AbortController,MapRuntime:Runtime,console});
-const demoSource=read('docs/shared/map-demo.ts').replace(/^import .*;\r?\n/gm,'').replace('export function mapDemo','function mapDemo');
-vm.runInContext(compile(demoSource),demoContext);
-demoContext.canvas={replaceWith(){}};demoContext.ctrl={innerHTML:''};
-// Add the DOM method used by MapRuntime's constructor.
-dom.createElement=()=>({style:{},appendChild(){},remove(){}});
-const cleanup=vm.runInContext('mapDemo(canvas,ctrl,"scatter")',demoContext);const last=maps.at(-1);cleanup();assert.equal(last.removed,1);await tick();assert.equal(timers.size,0);
-console.log('PASS switching away from loading demo cancels and releases its map');

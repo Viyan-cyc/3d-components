@@ -1,9 +1,11 @@
 import { defineConfig } from 'vite';
 import { resolve } from 'path';
 import dts from 'vite-plugin-dts';
+import {build as bundleNodeAdapter} from 'esbuild';
 
 export default defineConfig({
   plugins: [
+    {name:'map-node-adapter',async closeBundle(){await bundleNodeAdapter({entryPoints:[resolve(__dirname,'scripts/adapters/patch-maplibre.mjs')],outfile:resolve(__dirname,'dist/node/map-adapter.mjs'),bundle:true,platform:'node',format:'esm',target:'node22'});}},
     dts({
       entryRoot: 'src',
       outDir: ['dist/es', 'dist/cjs'],

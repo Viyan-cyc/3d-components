@@ -1,0 +1,118 @@
+{
+  "profile": "restored-map-suite",
+  "version": 1,
+  "components": [
+    "MapExperience",
+    "LogicalScatter",
+    "GridHeat",
+    "BuildingTint"
+  ],
+  "owned": {
+    "src/map/restored-map-suite/building-tint/index.ts": "8d5b3669149777b9da360a7f8d243fbabe68db88f664d525a611d867874c8098",
+    "src/map/restored-map-suite/grid-heat/index.ts": "c21b7edc78404cf42aff8f58af69f4e8447971d4ae083a4ecb36f3f2d1857a97",
+    "src/map/restored-map-suite/heat-field/field.ts": "6b7bfd0568e6368d87f65083768f015fc80200fc856b888a51c05a67288f3fe6",
+    "src/map/restored-map-suite/heat-field/index.ts": "d32a5094381856a6562619a176b9035cc47ca17b2334841c8442126338c72a0b",
+    "src/map/restored-map-suite/heat-field/sampling.ts": "5ca28f08a75593519ca2ebb33f01db84ffe95b6470f6ca6bdadafe3aa7f98ca7",
+    "src/map/restored-map-suite/index.ts": "52611393152ce980343242c44f06f1804b505a49b40de77eaf9680d1eef1463b",
+    "src/map/restored-map-suite/logical-scatter/index.ts": "108027906eae03c851dfee9bdc4add4b19931a83124b2278efda2cfcfcb21528",
+    "src/map/restored-map-suite/logical-scatter/model.ts": "082055841c47f0cfd23e004ace43f1666a8a7135201f924f6b02eb684d5965e3",
+    "src/map/restored-map-suite/logical-scatter/parameters.ts": "10179cef14096fe60054395f83d275daf595bf51729055ef3556e1379575d5cd",
+    "src/map/restored-map-suite/map-experience/index.ts": "0494f583f6ffbcbe7dec706da95305bafcc9d80a2fa61367c7e144b147bb4879",
+    "src/map/restored-map-suite/map-experience/outside.ts": "f8c8d0c4feb9763161d85b98ce95cae214c2fa05af16825d204d2e1ed5ebcb90",
+    "src/map/restored-map-suite/map-experience/parameters.ts": "86bb025708e6eb6692893a30b0b5e5a4893bce3f65ffbb6721f94066898fa623",
+    "src/map/restored-map-suite/map-experience/source-engine.d.ts": "c67e0988874dc6ef15fe405b490bcfa8a2fdca864a091a4fdb9fdb2d010c3413",
+    "src/map/restored-map-suite/map-experience/source-engine.js": "8d6c125360f65653a8f7db180d64961b2f72a583ef483df0a510ac2986f1afc0",
+    "src/map/restored-map-suite/map-experience/source-themes.json": "398373394a064cb35bf36fc30ca0c37ac1a0785b254ff00480d2bdfa950eff67",
+    "scripts/adapters/patch-maplibre.mjs": "cd5d381d832946e442add1c2c8534f0ec82f175251f77312d392e184ba5ace4d",
+    "docs/shared/restored-controls.ts": "d8da43646bfb8250dea775a7b3d5bded86e8d255f4bfe413f449ce72b80ac4c5",
+    "docs/shared/restored-map-demo.ts": "2127e6ab373950cf77f5337a395975c9784f9a8c4e0b5d69b81a9398ae3c104a",
+    "docs/shared/restored-scatter-demo.ts": "2cc67908f149323777158c4fcf8cc8e75d0e34cd8c2fd636f618f44c4c1b68eb",
+    "docs/shared/restored-tint-model.ts": "39774c35f5bd0f9a37796f0da10fc8fa87eed9b2e5a3365333fd9b0287ea71bb",
+    "vite.docs.config.mts": "1944178e00b47721756a5f590461db802fcec7a5e72676bb6e6c1b1930b4ddec",
+    "docs/components/MapExperience/index.html": "e159c36ddaf5d218835a6742e701a2674e9989c195efc2f38d8d865bf14bf138",
+    "docs/components/MapExperience/demo.ts": "e8702c985a748aa97ae5b4bf99df6adcb953f969f13b09b92a3e83434b271909",
+    "docs/components/LogicalScatter/index.html": "4429dad9b6c232a8dfd6a6dccc99ac8e9efaa378fb2835e8c13ac06869ea44d7",
+    "docs/components/LogicalScatter/demo.ts": "1cc312b00ba263216d02a0cde259cde152d223381746db204069d7a7504a2d28",
+    "docs/components/GridHeat/index.html": "7a02de0df6fa0940fb5f521a6a1e7517e958f01e6458187ad8aedfd82f55499a",
+    "docs/components/GridHeat/demo.ts": "4f6fcb4b2ad643549f20b1f014fbcd572e1784a8291537d6120c6b575fcbdc1a",
+    "docs/components/BuildingTint/index.html": "7749dfad9c49380ecdf152f3b3e3104b2cbac36b8791ed09e4b35493979c0a55",
+    "docs/components/BuildingTint/demo.ts": "0745fc9f66561910b5bc17c6d6dd5985dd7b8337011b4725f1f3e750fbf1f950",
+    "src/map/restored-map-suite/heat-field/records.ts": "bc169071bcaef447669718f6493e713d7a5f70c0ea39dffc36a3db7198493f71"
+  },
+  "sourceZip": "3ff00435a8de057776c82475094750b091545d80a862fe112c08afb6af87e4b4",
+  "publication": "not-published",
+  "maintenance": [
+    {
+      "specSection": 88,
+      "file": "src/map/restored-map-suite/building-tint/index.ts",
+      "before": "7184bfac6e9f6851122f3211859a808dc77834b7476b357838047d8307cda662",
+      "after": "5b40213188ec9d2fd93a5346ed7ff5ad35ca40a5d2d13173488156cb73d4f881",
+      "validation": "library tsc noEmit passed; runtime pending",
+      "publication": "not-published"
+    },
+    {
+      "specSection": 88,
+      "file": "src/map/restored-map-suite/building-tint/index.ts",
+      "before": "5b40213188ec9d2fd93a5346ed7ff5ad35ca40a5d2d13173488156cb73d4f881",
+      "after": "c37b2bddc44aa2e73bbd2a4b06e613900a72419ab77bdfc584d9c1daa223f6a1",
+      "validation": "library tsc passed; native reference-light shading runtime pending",
+      "publication": "not-published"
+    },
+    {
+      "specSection": 88,
+      "file": "scripts/adapters/patch-maplibre.mjs",
+      "before": "6a9a5baf0a1341343c4aedb99f4c54b24301c1c0a57d2580ad016f099435f630",
+      "after": "4fab2f6155894975811c99a3aa867d02f2b231aeefb58c2918a33605d57c8d55",
+      "validation": "library tsc passed; native reference-light shading runtime pending",
+      "publication": "not-published"
+    },
+    {
+      "specSection": 95,
+      "file": "src/map/restored-map-suite/logical-scatter/parameters.ts",
+      "before": "7da6b4a34b079dc0022df02ee2729827890a44065079c87d5828c33001c3f881",
+      "after": "10179cef14096fe60054395f83d275daf595bf51729055ef3556e1379575d5cd",
+      "validation": "numeric-options.mjs passed; full build pending",
+      "publication": "not-published"
+    },
+    {
+      "specSection": 99,
+      "file": "src/map/restored-map-suite/grid-heat/index.ts",
+      "before": "f1dd4881975d3d6853387a7326acc433a18fb52a2630734a68c8741933e0d81b",
+      "after": "c21b7edc78404cf42aff8f58af69f4e8447971d4ae083a4ecb36f3f2d1857a97",
+      "validation": "constructor failure cleanup; targeted verification pending",
+      "publication": "not-published"
+    },
+    {
+      "specSection": 99,
+      "file": "src/map/restored-map-suite/building-tint/index.ts",
+      "before": "c37b2bddc44aa2e73bbd2a4b06e613900a72419ab77bdfc584d9c1daa223f6a1",
+      "after": "7d69a95fbfc642d9ed51c9faa243c1a26ffa18531a175ad84264019c28dc088c",
+      "validation": "constructor failure cleanup; targeted verification pending",
+      "publication": "not-published"
+    },
+    {
+      "specSection": 125,
+      "file": "src/map/restored-map-suite/map-experience/source-engine.js",
+      "before": "b282424e6652d6c6fcc8244467b226cd8bc14b4856270728c3ca12fc49a74e21",
+      "after": "8d6c125360f65653a8f7db180d64961b2f72a583ef483df0a510ac2986f1afc0",
+      "validation": "building-growth regression and typecheck passed; runtime verification pending",
+      "publication": "not-published"
+    },
+    {
+      "specSection": 125,
+      "file": "scripts/adapters/patch-maplibre.mjs",
+      "before": "4fab2f6155894975811c99a3aa867d02f2b231aeefb58c2918a33605d57c8d55",
+      "after": "5f7a99f7fdddfc5cf2d6458551fb16eb88c926405f8361d5ea1473594ed3ec78",
+      "validation": "building-growth regression and typecheck passed; runtime verification pending",
+      "publication": "not-published"
+    }
+  ],
+  "updates": [
+    {
+      "scope": "Spec119",
+      "description": "single map API; bounded grid simulation; retired legacy map pages",
+      "validation": "production/docs builds and map-contracts passed; independent review pending",
+      "publication": "not-published"
+    }
+  ]
+}
