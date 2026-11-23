@@ -38,6 +38,8 @@ export class MapExperience {
   this.engine.restoreCamera(v);this.setParameters({});
  }
  /** Ordinary buildings only; independent model transforms remain owned by their host. */
+ /** Published after the visible building buffers have been switched. */
+ onBuildingsCommitted(listener:(revision:number)=>void){return this.engine.onBuildingsCommitted(listener);}
  getBuildingState(){const zoom=this.map.getZoom();return {heightScale:this.engine.ordinaryBuildingHeightScale(),growth:this.engine.ordinaryBuildingGrowthScale(zoom),visible:zoom>=15};}
  getParameters(){return {...this.parameters};}
  setParameters(input:Partial<MapParameters>){

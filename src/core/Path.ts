@@ -32,7 +32,7 @@ export interface PathData {
 
   /**
    * up 向量。决定标架的法向（进而决定平面带的朝向与管道截面的起始朝向）。
-   * 不传则用 Frenet 自动选取（与 three.js TubeGeometry 行为一致）。
+   * 不传或与首段平行时，自动选取截面的起始方向。
    */
   up?: Vec3Tuple;
 
@@ -111,6 +111,13 @@ export interface FlowOptions {
 }
 
 /** Options for constructing a {@link Path}. */
+export interface PathStyleOptions {
+  /** 半透明圆管外壳与细流光内芯。仅用于 tube 路径。 */
+  preset: 'translucent-flow';
+  /** 管壳颜色，也是流光的默认颜色。 @default '#49aaff' */
+  color?: THREE.ColorRepresentation;
+}
+
 export interface PathOptions extends GroupComponentOptions {
 
   /** 一组路径数据，每个元素生成一条管道或平面带。 */
@@ -118,6 +125,9 @@ export interface PathOptions extends GroupComponentOptions {
 
   /** 共享材质。所有路径复用。不传则使用默认 `MeshStandardMaterial`（`dispose()` 时一并释放）。 */
   material?: THREE.Material;
+
+  /** 内置样式。传入自定义 material 时优先使用自定义材质。 */
+  style?: PathStyleOptions;
 
   /**
    * 流光效果配置。开启后流光贯穿整组 paths（从第一条流向最后一条）。
@@ -421,14 +431,18 @@ const initFirstFrame = (frames: Frames, up: THREE.Vector3 | null): void => {
   frames.binormals[0] = new THREE.Vector3();
   frames.bisectors[0] = new THREE.Vector3();
   frames.tangents[0].subVectors(frames.points[1], frames.points[0]).normalize();
+  const tangent = frames.tangents[0];
+  const normal = frames.normals[0];
+  const binormal = frames.binormals[0];
   if (up) {
-    frames.normals[0].copy(up);
-  } else {
-    frames.normals[0].copy(pickInitialNormal(frames.tangents[0]));
+    binormal.crossVectors(tangent, normal.copy(up).normalize());
   }
-  frames.binormals[0].crossVectors(frames.tangents[0], frames.normals[0]).normalize();
-  frames.normals[0].crossVectors(frames.binormals[0], frames.tangents[0]).normalize();
-  frames.bisectors[0].copy(frames.binormals[0]);
+  if (binormal.lengthSq() <= 1e-12) {
+    binormal.crossVectors(tangent, pickInitialNormal(tangent));
+  }
+  binormal.normalize();
+  normal.crossVectors(binormal, tangent).normalize();
+  frames.bisectors[0].copy(binormal);
   frames.lengths[0] = 0;
   frames.widthScales[0] = 1;
   frames.sharps[0] = false;
@@ -1038,17 +1052,29 @@ const flowFragmentDecls = /* glsl */ `
  * 流光片元逻辑：在全局 `[0,1]` 空间计算光头亮带 + 渐暗拖尾，
  * 叠加到 `totalEmissiveRadiance`（暗处可见，受 tonemapping/colorspace 处理）。
  */
-const flowFragmentLogic = /* glsl */ `
+const flowFragmentLogic = (core: boolean) => /* glsl */ `
   float uNorm = vFlowUv.x / max(uFlowUMax, ${FLOW_U_EPSILON});
   float globalPos = uFlowPathStart + uNorm * uFlowPathSpan;
   float p = fract(globalPos * uFlowRepeat);
   float head = fract(uFlowOffset);
-  float dist = fract((head - p) * uFlowDirection);
-  float headWidth = uFlowTailLength * uFlowWidth;
-  float headBand = smoothstep(headWidth, 0.0, dist);
-  float tail = smoothstep(uFlowTailLength, headWidth, dist);
-  float flow = clamp(max(headBand, tail), 0.0, 1.0);
-  totalEmissiveRadiance += uFlowColor * flow * uFlowIntensity;
+  ${core ? /* glsl */ `
+    float fromCenter = abs(fract(p - head + 0.5) - 0.5);
+    float section = clamp(1.0 - 2.0 * fromCenter / uFlowTailLength, 0.0, 1.0);
+    float taper = pow(section, mix(1.15, 0.45, uFlowWidth));
+    // The sine of the view angle gives the apparent distance from the core center line.
+    vec3 viewDirection = isOrthographic ? vec3(0.0, 0.0, 1.0) : normalize(vViewPosition);
+    float facing = clamp(dot(normal, viewDirection), 0.0, 1.0);
+    float across = sqrt(max(0.0, 1.0 - facing * facing));
+    float edge = max(fwidth(across), 0.04);
+    float silhouette = 1.0 - smoothstep(taper - edge, taper + edge, across);
+    float flow = silhouette * smoothstep(0.0, 0.2, section);
+  ` : /* glsl */ `
+    float dist = fract((head - p) * uFlowDirection);
+    float headWidth = uFlowTailLength * uFlowWidth;
+    float headBand = 1.0 - smoothstep(0.0, headWidth, dist);
+    float tail = 1.0 - smoothstep(headWidth, uFlowTailLength, dist);
+    float flow = clamp(max(headBand, tail), 0.0, 1.0);
+  `}
 `;
 
 /** 创建流光共享 uniforms（外观参数，所有路径段引用同一份，改一处全同步）。 */
@@ -1091,12 +1117,13 @@ const createFlowPathUniforms = (
  * 镜像 `Wireframe` 的 `applyWireframeOverride` 模式：合并 uniforms、
  * 顶点 replace `void main()` 注入 `vFlowUv = uv`、片元 replace `void main()`
  * 注入声明、replace `#include <emissivemap_fragment>` 追加流光计算。
- * 不设 `transparent`（流光是加性发光，无 alpha）。
+ * 内芯同时用流光强度控制透明度。
  */
 const applyFlowOverride = (
   material: THREE.Material,
   sharedUniforms: Record<string, THREE.IUniform>,
   pathUniforms: Record<string, THREE.IUniform>,
+  core: boolean,
 ): void => {
   material.onBeforeCompile = (shader) => {
     shader.uniforms = { ...shader.uniforms, ...sharedUniforms, ...pathUniforms };
@@ -1113,9 +1140,18 @@ const applyFlowOverride = (
 
     shader.fragmentShader = shader.fragmentShader.replace(
       '#include <emissivemap_fragment>',
-      `#include <emissivemap_fragment>\n  ${flowFragmentLogic}`,
+      `#include <emissivemap_fragment>
+      ${flowFragmentLogic(core)}
+      totalEmissiveRadiance += uFlowColor * uFlowIntensity * ${core ? 'mix(0.55, 1.6, taper)' : 'flow'};`,
     );
+    if (core) {
+      shader.fragmentShader = shader.fragmentShader.replace(
+        '#include <opaque_fragment>',
+        'diffuseColor.a *= flow * clamp(uFlowIntensity, 0.0, 1.0);\n#include <opaque_fragment>',
+      );
+    }
   };
+  material.customProgramCacheKey = () => core ? 'path-flow-core' : 'path-flow-surface';
   material.needsUpdate = true;
 };
 
@@ -1169,7 +1205,10 @@ const applyFlowOverride = (
 export class Path extends THREE.Group implements IDisposable {
   private readonly material: THREE.Material;
   private readonly ownsMaterial: boolean;
+  private readonly shellMaterial: THREE.MeshStandardMaterial | null;
+  private readonly coreMaterial: THREE.MeshStandardMaterial | null;
   private flowSharedUniforms: Record<string, THREE.IUniform> | null = null;
+  private coreFlowColor: THREE.Color | null = null;
   private readonly flowMaterials: THREE.Material[] = [];
   private flowController: AnimationController | null = null;
   private readonly flowClock = new THREE.Clock();
@@ -1188,6 +1227,18 @@ export class Path extends THREE.Group implements IDisposable {
       this.userData = { ...options.userData };
     }
     this.ownsMaterial = !options.material;
+    const style = !options.material && options.style?.preset === 'translucent-flow' ? options.style : null;
+    const styleColor = style?.color ?? '#49aaff';
+    const flow = style
+      ? { ...options.flow, enabled: options.flow?.enabled ?? true }
+      : options.flow;
+    this.shellMaterial = style ? new THREE.MeshStandardMaterial({
+      color: styleColor, emissive: styleColor, emissiveIntensity: 0.25,
+      transparent: true, opacity: 0.26, depthWrite: false, roughness: 0.32,
+    }) : null;
+    this.coreMaterial = style && flow?.enabled ? new THREE.MeshStandardMaterial({
+      color: 0x000000, transparent: true, depthWrite: false, toneMapped: false,
+    }) : null;
     this.material =
       options.material ??
       new THREE.MeshStandardMaterial({
@@ -1201,11 +1252,25 @@ export class Path extends THREE.Group implements IDisposable {
     for (const data of paths) {
       const geometry = buildPathGeometry(data);
       if (geometry) {
-        const mesh = new THREE.Mesh(geometry, this.material);
-        mesh.castShadow = true;
-        mesh.receiveShadow = true;
+        const shell = data.mode !== 'plane' ? this.shellMaterial : null;
+        const mesh = new THREE.Mesh(geometry, shell ?? this.material);
+        mesh.castShadow = !shell;
+        mesh.receiveShadow = !shell;
         this.add(mesh);
-        pathMeshes.push(mesh);
+        if (shell) {
+          mesh.renderOrder = 1;
+          if (this.coreMaterial) {
+            const coreGeometry = buildPathGeometry({ ...data, radius: (data.radius ?? DEFAULT_RADIUS) * 0.35 });
+            if (coreGeometry) {
+              const core = new THREE.Mesh(coreGeometry, this.coreMaterial);
+              core.raycast = () => {};
+              this.add(core);
+              pathMeshes.push(core);
+            }
+          }
+        } else if (options.flow?.enabled) {
+          pathMeshes.push(mesh);
+        }
       }
     }
     if (options.children) {
@@ -1213,8 +1278,8 @@ export class Path extends THREE.Group implements IDisposable {
         this.add(child);
       }
     }
-    if (options.flow?.enabled) {
-      this.initFlow(pathMeshes, options.flow);
+    if (flow?.enabled) {
+      this.initFlow(pathMeshes, flow, style ? styleColor : undefined);
     }
   }
 
@@ -1228,6 +1293,8 @@ export class Path extends THREE.Group implements IDisposable {
       }
     });
     this.clear();
+    this.shellMaterial?.dispose();
+    this.coreMaterial?.dispose();
     if (this.ownsMaterial) {
       this.material.dispose();
     }
@@ -1237,7 +1304,7 @@ export class Path extends THREE.Group implements IDisposable {
    * 初始化流光：按各段物理长度占比拼接全局 `[0,1]` 空间，
    * 为每段克隆材质并注入流光，外观 uniforms 跨段共享。
    */
-  private initFlow(meshes: THREE.Mesh[], flow: FlowOptions): void {
+  private initFlow(meshes: THREE.Mesh[], flow: FlowOptions, coreDefaultColor?: THREE.ColorRepresentation): void {
     if (meshes.length === 0) {
       return;
     }
@@ -1250,6 +1317,9 @@ export class Path extends THREE.Group implements IDisposable {
     }
     const sharedUniforms = createFlowSharedUniforms(flow);
     this.flowSharedUniforms = sharedUniforms;
+    this.coreFlowColor = flow.color === undefined && coreDefaultColor !== undefined
+      ? new THREE.Color(coreDefaultColor)
+      : null;
     this.flowSpeed = flow.speed ?? DEFAULT_FLOW_SPEED;
     this.flowDirection = flow.direction ?? 1;
     let cumLength = 0;
@@ -1273,8 +1343,12 @@ export class Path extends THREE.Group implements IDisposable {
     uMax: number,
   ): void {
     const pathUniforms = createFlowPathUniforms(pathStart, pathSpan, uMax);
-    const flowMat = this.material.clone();
-    applyFlowOverride(flowMat, sharedUniforms, pathUniforms);
+    const core = mesh.material === this.coreMaterial;
+    const flowMat = (core ? this.coreMaterial! : this.material).clone();
+    const uniforms = core && this.coreFlowColor
+      ? { ...sharedUniforms, uFlowColor: { value: this.coreFlowColor } }
+      : sharedUniforms;
+    applyFlowOverride(flowMat, uniforms, pathUniforms, core);
     mesh.material = flowMat;
     this.flowMaterials.push(flowMat);
   }
@@ -1322,6 +1396,7 @@ export class Path extends THREE.Group implements IDisposable {
     if (this.flowSharedUniforms) {
       (this.flowSharedUniforms.uFlowColor.value as THREE.Color).set(color);
     }
+    this.coreFlowColor?.set(color);
     return this;
   }
 
@@ -1389,5 +1464,6 @@ export class Path extends THREE.Group implements IDisposable {
     }
     this.flowMaterials.length = 0;
     this.flowSharedUniforms = null;
+    this.coreFlowColor = null;
   }
 }

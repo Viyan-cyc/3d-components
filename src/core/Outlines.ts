@@ -20,15 +20,10 @@ export interface OutlinesOptions extends GroupComponentOptions {
   /** 描边是否透明。 @default false */
   transparent?: boolean;
 
-  /**
-   * 线宽是否与缩放无关（屏幕空间恒定）。
-   * - `true`：厚度按世界单位沿法线偏移，与摄像机距离无关；
-   * - `false`（默认）：厚度按裁剪空间偏移，远处更细、近处更粗。
-   * @default false
-   */
+  /** 使用屏幕空间线宽（CSS 像素）。默认使用世界单位。 */
   screenspace?: boolean;
 
-  /** 描边线宽。 @default 0.05 */
+  /** 描边线宽。屏幕模式默认 2 px，世界模式默认 0.05。 */
   thickness?: number;
 
   /**
@@ -55,52 +50,51 @@ export interface OutlinesOptions extends GroupComponentOptions {
   clippingPlanes?: THREE.Plane[];
 }
 
-/**
- * 顶点着色器：沿法线把背面几何外扩。
- *
- * - `screenspace = true`：沿世界法线偏移 `thickness`，线宽与缩放无关；
- * - `screenspace = false`：在裁剪空间沿投影法线偏移 `thickness / size * w * 2`，
- *   近处粗、远处细（默认行为，体积感更自然）。
- *
- * 兼容 morph / skinning / instancing。
- */
+/** 沿视空间法线外扩背面网格。 */
 const vertexShader = /* glsl */ `
   #include <common>
   #include <morphtarget_pars_vertex>
   #include <skinning_pars_vertex>
   #include <clipping_planes_pars_vertex>
+  #include <logdepthbuf_pars_vertex>
   uniform float thickness;
   uniform bool screenspace;
   uniform vec2 size;
+
   void main() {
-    #if defined (USE_SKINNING)
-      #include <beginnormal_vertex>
-      #include <morphnormal_vertex>
-      #include <skinbase_vertex>
-      #include <skinnormal_vertex>
-      #include <defaultnormal_vertex>
+    #include <beginnormal_vertex>
+    #include <morphnormal_vertex>
+    #include <skinbase_vertex>
+    #include <skinnormal_vertex>
+    #include <defaultnormal_vertex>
+    #ifdef FLIP_SIDED
+      transformedNormal = -transformedNormal;
     #endif
     #include <begin_vertex>
     #include <morphtarget_vertex>
     #include <skinning_vertex>
     #include <project_vertex>
-    #include <clipping_planes_vertex>
-    vec4 tNormal = vec4(normal, 0.0);
-    vec4 tPosition = vec4(transformed, 1.0);
-    #ifdef USE_INSTANCING
-      tNormal = instanceMatrix * tNormal;
-      tPosition = instanceMatrix * tPosition;
-    #endif
-    if (screenspace) {
-      vec3 newPosition = tPosition.xyz + tNormal.xyz * thickness;
-      gl_Position = projectionMatrix * modelViewMatrix * vec4(newPosition, 1.0);
-    } else {
-      vec4 clipPosition = projectionMatrix * modelViewMatrix * tPosition;
-      vec4 clipNormal = projectionMatrix * modelViewMatrix * tNormal;
-      vec2 offset = normalize(clipNormal.xy) * thickness / size * clipPosition.w * 2.0;
-      clipPosition.xy += offset;
-      gl_Position = clipPosition;
+
+    float normalLength = length(transformedNormal);
+    if (normalLength > 0.0) {
+      vec3 viewNormal = transformedNormal / normalLength;
+      if (screenspace) {
+        if (gl_Position.w > 0.0) {
+          vec4 projectedNormal = projectionMatrix * vec4(viewNormal, 0.0);
+          vec2 direction = (projectedNormal.xy - gl_Position.xy / gl_Position.w * projectedNormal.w) * size;
+          float directionLength = length(direction);
+          if (directionLength > 0.00001) {
+            gl_Position.xy += (direction / directionLength) * (2.0 * thickness / size) * gl_Position.w;
+          }
+        }
+      } else {
+        mvPosition.xyz += viewNormal * thickness;
+        gl_Position = projectionMatrix * mvPosition;
+      }
     }
+
+    #include <clipping_planes_vertex>
+    #include <logdepthbuf_vertex>
   }
 `;
 
@@ -111,8 +105,10 @@ const fragmentShader = /* glsl */ `
   uniform vec3 color;
   uniform float opacity;
   #include <clipping_planes_pars_fragment>
+  #include <logdepthbuf_pars_fragment>
   void main() {
     #include <clipping_planes_fragment>
+    #include <logdepthbuf_fragment>
     gl_FragColor = vec4(color, opacity);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
@@ -180,11 +176,8 @@ export class Outlines extends THREE.Group implements IDisposable {
   /** 上一轮使用的折痕角度，用于判断是否需要重建几何体。 */
   private currentAngle = 0;
 
-  /** 用于读取绘图缓冲尺寸（screenspace 偏移归一化）。 */
-  private renderer: THREE.WebGLRenderer | null = null;
-
-  /** 绑定的 resize 监听（卸载时移除）。 */
-  private resizeHandler: (() => void) | null = null;
+  private readonly viewport = new THREE.Vector4();
+  private shell: THREE.Mesh | null = null;
 
   /**
    * @param options - 配置对象。`mesh` 必填，其余可选。
@@ -235,26 +228,32 @@ export class Outlines extends THREE.Group implements IDisposable {
     }
 
     // 释放旧的描边网格与（自建的）几何体。
-    const old = this.children.find((c) => c instanceof THREE.Mesh) as THREE.Mesh | undefined;
+    const old = this.shell;
     if (old) {
       if (this.outlineGeometry) {
         this.outlineGeometry.dispose();
       }
       this.remove(old);
+      if (old instanceof THREE.InstancedMesh) {
+        old.morphTexture = null;
+        old.dispose();
+      }
     }
 
     this.currentAngle = angle;
     // angle > 0 时用官方 toCreasedNormals 在硬边分裂法线（生成独立副本）；angle = 0 时复用父级几何。
-    this.outlineGeometry = angle ? toCreasedNormals(geometry, angle) : null;
+    this.outlineGeometry = angle ? toCreasedNormals(geometry.index ? geometry : geometry.clone(), angle) : null;
 
     let mesh: THREE.Mesh | THREE.SkinnedMesh | THREE.InstancedMesh;
     if ((parent as THREE.SkinnedMesh).skeleton) {
       const skinned = new THREE.SkinnedMesh();
       skinned.material = this.material;
-      skinned.bind((parent as THREE.SkinnedMesh).skeleton, (parent as THREE.SkinnedMesh).bindMatrix);
+      const source = parent as THREE.SkinnedMesh;
+      skinned.bindMode = source.bindMode;
+      skinned.bind(source.skeleton, source.bindMatrix);
       mesh = skinned;
     } else if ((parent as THREE.InstancedMesh).isInstancedMesh) {
-      const inst = new THREE.InstancedMesh(geometry, this.material, (parent as THREE.InstancedMesh).count);
+      const inst = new THREE.InstancedMesh(geometry, this.material, (parent as THREE.InstancedMesh).instanceMatrix.count);
       inst.instanceMatrix = (parent as THREE.InstancedMesh).instanceMatrix;
       mesh = inst;
     } else {
@@ -265,6 +264,22 @@ export class Outlines extends THREE.Group implements IDisposable {
     mesh.geometry = this.outlineGeometry ?? geometry;
     mesh.morphTargetInfluences = (parent as THREE.Mesh).morphTargetInfluences;
     mesh.morphTargetDictionary = (parent as THREE.Mesh).morphTargetDictionary;
+    mesh.frustumCulled = false;
+    mesh.raycast = () => {};
+    mesh.onBeforeRender = (renderer) => {
+      if (this.material.uniforms.screenspace.value) this.attachRenderer(renderer);
+    };
+    if (mesh instanceof THREE.InstancedMesh && parent instanceof THREE.InstancedMesh) {
+      const instanced = mesh;
+      const updateMatrixWorld = instanced.updateMatrixWorld.bind(instanced);
+      instanced.updateMatrixWorld = (force) => {
+        instanced.count = parent.count;
+        instanced.instanceMatrix = parent.instanceMatrix;
+        instanced.morphTexture = parent.morphTexture;
+        updateMatrixWorld(force);
+      };
+    }
+    this.shell = mesh;
     this.add(mesh);
   }
 
@@ -272,18 +287,18 @@ export class Outlines extends THREE.Group implements IDisposable {
    * 把构造选项应用到描边网格与材质上（颜色、厚度、透明度、裁剪平面等）。
    */
   private applyOptions(options: OutlinesOptions): void {
-    const mesh = this.children.find((c) => c instanceof THREE.Mesh) as THREE.Mesh | undefined;
+    const mesh = this.shell;
     if (!mesh) {
       return;
     }
 
-    mesh.renderOrder = options.renderOrder ?? 0;
+    this.renderOrder = options.renderOrder ?? 0;
 
     const u = this.material.uniforms;
     const color = new THREE.Color(options.color ?? 'black');
     u.color.value.copy(color);
     u.opacity.value = options.opacity ?? 1;
-    u.thickness.value = options.thickness ?? DEFAULT_THICKNESS;
+    u.thickness.value = options.thickness ?? (options.screenspace ? 2 : DEFAULT_THICKNESS);
     u.screenspace.value = options.screenspace ?? false;
 
     this.material.transparent = options.transparent ?? false;
@@ -295,31 +310,14 @@ export class Outlines extends THREE.Group implements IDisposable {
     this.material.clipping = Boolean(planes && planes.length > 0);
   }
 
-  /**
-   * 绑定到渲染器以读取绘图缓冲尺寸（`screenspace` 偏移归一化用），并监听 canvas resize。
-   *
-   * 仅在 `screenspace = true` 时有必要调用；不传则 `size` 默认为 1×1。
-   *
-   * @param renderer - 当前场景使用的 WebGL 渲染器。
-   */
+  /** 更新屏幕空间尺寸。渲染时会自动调用，也可由现有调用方手动调用。 */
   attachRenderer(renderer: THREE.WebGLRenderer): void {
-    this.renderer = renderer;
-    const update = (): void => {
-      if (!this.renderer) {
-        return;
-      }
-      this.material.uniforms.size.value.copy(this.renderer.getDrawingBufferSize(new THREE.Vector2()));
-    };
-    update();
-    // 监听 canvas 尺寸变化（非全屏时也可用 ResizeObserver 兜底）。
-    const canvas = renderer.domElement;
-    this.resizeHandler = update;
-    if (typeof ResizeObserver !== 'undefined') {
-      const ro = new ResizeObserver(update);
-      ro.observe(canvas);
-      // 存到 userData 以便 dispose 时断开。
-      this.userData.__outlinesRO = ro;
-    }
+    renderer.getCurrentViewport(this.viewport);
+    const pixelRatio = renderer.getRenderTarget() ? 1 : renderer.getPixelRatio();
+    this.material.uniforms.size.value.set(
+      Math.max(1, this.viewport.z / pixelRatio),
+      Math.max(1, this.viewport.w / pixelRatio),
+    );
   }
 
   /**
@@ -342,20 +340,20 @@ export class Outlines extends THREE.Group implements IDisposable {
   }
 
   /**
-   * 释放描边几何体与材质，并断开 resize 监听。
+   * 释放描边几何体与材质。
    * 不会触碰父级网格的资源（几何体 / 材质由父级自行管理）。
    */
   dispose(): void {
-    void this.resizeHandler;
+    if (this.shell instanceof THREE.InstancedMesh) {
+      this.shell.morphTexture = null;
+      this.shell.dispose();
+    }
+    this.shell = null;
     if (this.outlineGeometry) {
       this.outlineGeometry.dispose();
       this.outlineGeometry = null;
     }
     this.material.dispose();
-    const ro = this.userData.__outlinesRO as ResizeObserver | undefined;
-    if (ro) {
-      ro.disconnect();
-    }
     this.clear();
   }
 }

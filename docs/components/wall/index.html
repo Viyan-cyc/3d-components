@@ -38,6 +38,8 @@
       <tr><td>radiusSegments</td><td><code>number</code></td><td>8</td><td>圆角分段数（越大越圆滑）</td></tr>
       <tr><td>close</td><td><code>boolean</code></td><td>false</td><td>首尾是否闭合（闭合时形成环形墙体）</td></tr>
       <tr><td>hole</td><td><code>WallHole[]</code></td><td>—</td><td>墙洞（窗 / 门）列表，画在墙的立面上，按 <code>segment</code> 归属到对应墙段并贯通墙体厚度</td></tr>
+      <tr><td>uvMode</td><td><code>'repeat' | 'stretch'</code></td><td><code>'repeat'</code></td><td>repeat 按米平铺。stretch 使用单张图集，图片顶部为墙顶、底部为墙底，中间左半为外墙、右半为内墙。顶部和底部各占图片高度的 <code>width / (height + 2 * width)</code>。开放路径沿行进方向右侧为外墙，墙端与门窗洞口切面复用顶部条带。</td></tr>
+      <tr><td>atlasAspect</td><td><code>number</code></td><td>—</td><td>图集的像素宽度除以像素高度。用于 stretch，提供时内外墙各自按比例铺满并居中裁切。</td></tr>
     </tbody>
   </table>
 

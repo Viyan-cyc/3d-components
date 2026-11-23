@@ -4,6 +4,12 @@ import {queryBuildings} from '../../query-buildings';
 // This compatibility engine is JavaScript; the public TypeScript boundary is checked separately.
 export function createSourceEngine(config, libraries) {
  const uploads=new GeoJSONUploads();
+ const buildingListeners=new Set();
+ const publishBuildings=revision=>{
+   for(const notify of [...buildingListeners]){
+     try{notify(revision);}catch(error){console.warn('[map-experience] Building commit listener failed',error);}
+   }
+ };
  let disposed=false; const timers=new Set(),frames=new Set(),idles=new Set();
  const {maplibregl,turf}=libraries;
  const setTimeout=(fn,ms,...args)=>{if(disposed)return 0;const id=globalThis.setTimeout(()=>{timers.delete(id);if(!disposed)fn(...args);},ms);timers.add(id);return id;};
@@ -1222,11 +1228,13 @@ class SourceEngine {
     }
     if (m.getZoom() < 15) {
       this._roundToken = (this._roundToken || 0) + 1;
+      const hadBuildings = this._roundedReady || this._roundedBuildingFeatures?.length;
       this._roundedReady = false;
       this._roundedBuildingFeatures = [];
       this._roundedBuildingVersion = (this._roundedBuildingVersion || 0) + 1;
       this.scheduleBuildingShadows();
       this.applyBuildingMaterial();
+      if(hadBuildings)publishBuildings(this._roundedBuildingVersion);
       return;
     }
     const src = this.vecSource();
@@ -1407,6 +1415,7 @@ class SourceEngine {
         this._roundedBuildingVersion=(this._roundedBuildingVersion||0)+1;
         this._roundedReady=true;
         this.scheduleBuildingShadows();this.applyBuildingMaterial();
+        publishBuildings(this._roundedBuildingVersion);
         }catch(error){cancel();}
         finally{querying=false;if(!finished)setTimeout(()=>{if(!finished)m.triggerRepaint();},32);}
       };
@@ -2648,7 +2657,12 @@ class SourceEngine {
 }
 
  const engine=new SourceEngine();
- engine.dispose=()=>{if(disposed)return;engine._cancelRounded?.();disposed=true;uploads.dispose();timers.forEach(globalThis.clearTimeout);frames.forEach(globalThis.cancelAnimationFrame);idles.forEach(id=>globalThis.cancelIdleCallback?.(id));timers.clear();frames.clear();idles.clear();engine.componentWillUnmount();engine.map=null;};
+ engine.onBuildingsCommitted=listener=>{
+   if(disposed)return()=>{};
+   buildingListeners.add(listener);
+   return()=>buildingListeners.delete(listener);
+ };
+ engine.dispose=()=>{if(disposed)return;engine._cancelRounded?.();disposed=true;buildingListeners.clear();uploads.dispose();timers.forEach(globalThis.clearTimeout);frames.forEach(globalThis.cancelAnimationFrame);idles.forEach(id=>globalThis.cancelIdleCallback?.(id));timers.clear();frames.clear();idles.clear();engine.componentWillUnmount();engine.map=null;};
  engine.pending=()=>({timers:timers.size,frames:frames.size,idles:idles.size,disposed});
  return engine;
 }

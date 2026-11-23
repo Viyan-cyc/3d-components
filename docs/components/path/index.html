@@ -10,7 +10,7 @@
     <canvas id="c-path"></canvas>
     <div class="demo-ctrl" id="ctrl-path"></div>
   </div>
-  <p class="desc">上方 demo 的路径数据采用 <strong>2D Hilbert 曲线</strong>。</p>
+  <p class="desc">透明流光样式使用带立管和弯头的三维路线，普通材质示例使用 2D Hilbert 曲线。</p>
 
   <h3>Constructor</h3>
   <div class="sig"><span class="kw">new</span> Path(options: PathOptions)</div>
@@ -26,6 +26,7 @@
       <tr><td>userData</td><td><code>object</code></td><td>—</td><td>自定义数据</td></tr>
       <tr><td>children</td><td><code>Object3D[]</code></td><td>—</td><td>额外子节点，自动 <code>add()</code></td></tr>
       <tr><td>flow</td><td><code>FlowOptions</code></td><td>—</td><td>流光效果配置。开启后一条带拖尾的高亮光带贯穿整组 paths（从第一条流向最后一条）。流光材质由组件 clone 生成并独立释放</td></tr>
+      <tr><td>style</td><td><code>PathStyleOptions</code></td><td>—</td><td><code>{ preset: 'translucent-flow', color: '#49aaff' }</code> 为圆管生成半透明外壳和流光内芯。流光默认开启，<code>flow.color</code> 可单独覆盖颜色。传入 <code>material</code> 时使用自定义材质。</td></tr>
     </tbody>
   </table>
 

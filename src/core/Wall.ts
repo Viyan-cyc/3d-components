@@ -91,15 +91,20 @@ export interface WallData {
    *
    * 默认 `ExtrudeGeometry` 的 UV 来自墙体俯视轮廓的 2D 形状坐标，与墙面毫无关系——
    * 贴上去的纹理（砖墙 / 窗户）会被任意拉伸错位。本组件会重算 UV，让纹理沿墙长、墙高铺贴：
-   *  - `'repeat'`（默认）= 按物理尺寸平铺：`u = 沿墙弧长(米)`、`v = 墙高(米)`。
+   *  - `'repeat'`（默认）= 按物理尺寸平铺。立面用沿墙弧长和高度，顶底面用 XZ 平面坐标。
    *    一个 UV 单位 = 1 米，配合 `THREE.RepeatWrapping` 与 `texture.repeat` 即可重复贴图
    *    （如整面砖墙、一排等距窗户）。
-   *  - `'stretch'` = 一张贴图铺满整面墙：`u` 归一化到 `[0,1]`（沿整段墙长）、`v = y / height`。
+   *  - `'stretch'` = 单张图集铺满整墙，上下为顶底面，中间左外右内。每条横带占图高的
+   *    `width / (height + 2 * width)`，开口路径以行进方向右侧为外墙。
+   *    开口路径的墙端与门窗洞口的切面复用顶部条带。
    *
    * 墙洞（窗 / 门）由 CSG 挖出，其表面 UV 由布尔运算插值继承，贴图会在开口周围连续过渡。
    * @default 'repeat'
    */
   uvMode?: 'repeat' | 'stretch';
+
+  /** 图集图片的像素宽高比。提供时，内外墙各自等比铺满并居中裁切。 */
+  atlasAspect?: number;
 
   /** 墙洞（窗户 / 门）列表，按 `segment` 归属到对应墙段，贯通墙体厚度。 */
   hole?: WallHole[];
@@ -213,27 +218,14 @@ const projectToWallArc = (
   return bestArc;
 };
 
-/**
- * 重算墙体 UV，让纹理沿墙长（u = 圆角中心线弧长）向上铺贴（v = 世界高度），
- * 与 {@link Path} 的 `'repeat'` / `'stretch'` 两种 uv 模式一致。
- *
- * 默认 `ExtrudeGeometry` 的 UV 来自俯视轮廓的 2D 形状坐标，与墙面没有对应关系，
- * 贴图会被任意拉伸。把每个顶点投影到中心线、取其弧长作为 u，能得到稳定可预期的映射：
- *  - `'repeat'`：`u` = 沿墙距离（米）、`v` = 墙高（米），用 `texture.repeat` + `RepeatWrapping` 平铺；
- *  - `'stretch'`：`u`、`v` 归一化到 `[0,1]`，一张贴图铺满整面墙。
- *
- * `samples` 为圆角中心线（shape space `(x, -z)`）；该空间下距离与世界 XZ 距离一致（纯反射）。
- * three-bvh-csg 的 Evaluator 默认会插值 `uv` 属性，因此 CSG 挖出的墙洞会继承这些 UV，
- * 贴图在开口周围连续过渡。
- */
+/** 立面按中心线弧长和墙高平铺，顶底面按 XZ 平面平铺。 */
 const applyWallUV = (
   geo: THREE.BufferGeometry,
   samples: V2[],
-  height: number,
-  uvMode: 'repeat' | 'stretch',
   closed: boolean,
 ): void => {
   const posAttr = geo.getAttribute('position');
+  const normalAttr = geo.getAttribute('normal');
   const uvAttr = geo.getAttribute('uv');
   if (!posAttr || !uvAttr) {
     return;
@@ -244,10 +236,7 @@ const applyWallUV = (
     return;
   }
 
-  const { segLen, cum, totalLen } = computeWallArcLengths(samples, closed);
-  // repeat → 原始米数
-  const uScale = uvMode === 'stretch' ? totalLen || 1 : 1;
-  const vScale = uvMode === 'stretch' ? height || 1 : 1;
+  const { segLen, cum } = computeWallArcLengths(samples, closed);
   const segCount = closed ? m : m - 1;
   const count = posAttr.count;
 
@@ -255,11 +244,12 @@ const applyWallUV = (
     // 世界顶点 (x, y, z) → 中心线 shape space (x, -z)。
     const qx = posAttr.getX(i);
     const qy = -posAttr.getZ(i);
+    if (normalAttr && Math.abs(normalAttr.getY(i)) > 0.99) {
+      uvAttr.setXY(i, qx, qy);
+      continue;
+    }
     const bestArc = projectToWallArc(qx, qy, samples, segCount, { segLen, cum });
-    const u = bestArc / uScale;
-    const vWorld = posAttr.getY(i);
-    const v = uvMode === 'stretch' ? vWorld / vScale : vWorld;
-    uvAttr.setXY(i, u, v);
+    uvAttr.setXY(i, bestArc, posAttr.getY(i));
   }
   uvAttr.needsUpdate = true;
 };
@@ -316,6 +306,71 @@ const buildOutlineShape = (left: V2[], right: V2[], shape: THREE.Shape): void =>
   traceContour(shape, outline);
 };
 
+const atlasBand = (width: number, height: number): number => width / (height + 2 * width);
+
+/** Split the cap strips at each rail sample so a closed wall has a single UV seam. */
+const buildAtlasGeometry = (
+  left: V2[], right: V2[], samples: V2[], data: WallData, close: boolean,
+): THREE.BufferGeometry => {
+  const outerIsLeft = close && Math.abs(signedArea(left)) > Math.abs(signedArea(right));
+  const outer = outerIsLeft ? left : right;
+  const inner = outerIsLeft ? right : left;
+  const outerArc = computeWallArcLengths(outer, close);
+  const innerArc = computeWallArcLengths(inner, close);
+  const centerArc = computeWallArcLengths(samples, close);
+  const band = atlasBand(data.width, data.height);
+  const positions: number[] = [];
+  const uvs: number[] = [];
+  const indices = outerIsLeft ? [0, 2, 1, 0, 3, 2] : [0, 1, 2, 0, 2, 3];
+  const addQuad = (points: V2[], heights: number[], us: number[], vs: number[]) => {
+    for (const i of indices) {
+      positions.push(points[i].x, heights[i], -points[i].y);
+      uvs.push(us[i], vs[i]);
+    }
+  };
+  const fraction = (arc: ReturnType<typeof computeWallArcLengths>, i: number) =>
+    (arc.cum[i] ?? arc.totalLen) / (arc.totalLen || 1);
+  const imageAspect = data.atlasAspect;
+  const sideAspect = imageAspect && Number.isFinite(imageAspect) && imageAspect > 0
+    ? imageAspect / (2 * (1 - 2 * band)) : 0;
+  const sideScale = (length: number) => {
+    const aspect = sideAspect ? length / (data.height * sideAspect) : 1;
+    return { u: Math.min(1, aspect), v: Math.min(1, 1 / aspect) };
+  };
+  const outerScale = sideScale(outerArc.totalLen);
+  const innerScale = sideScale(innerArc.totalLen);
+  const outerV = (0.5 - band) * outerScale.v;
+  const innerV = (0.5 - band) * innerScale.v;
+  // U increases towards the viewer's right, regardless of path winding.
+  const direction = outerIsLeft ? -1 : 1;
+  const outerU = (i: number) => 0.25 + direction * outerScale.u * (fraction(outerArc, i) - 0.5) / 2;
+  const innerU = (i: number) => 0.75 - direction * innerScale.u * (fraction(innerArc, i) - 0.5) / 2;
+  const h = data.height;
+  const segmentCount = close ? outer.length : outer.length - 1;
+  for (let i = 0; i < segmentCount; i++) {
+    const j = (i + 1) % outer.length;
+    const a = outer[i], b = outer[j], c = inner[j], d = inner[i];
+    const u0 = fraction(centerArc, i), u1 = fraction(centerArc, i + 1);
+    const o0 = outerU(i), o1 = outerU(i + 1);
+    const i0 = innerU(i), i1 = innerU(i + 1);
+    addQuad([a, b, b, a], [0, 0, h, h], [o0, o1, o1, o0], [0.5 - outerV, 0.5 - outerV, 0.5 + outerV, 0.5 + outerV]);
+    addQuad([d, d, c, c], [0, h, h, 0], [i0, i0, i1, i1], [0.5 - innerV, 0.5 + innerV, 0.5 + innerV, 0.5 - innerV]);
+    addQuad([a, b, c, d], [h, h, h, h], [u0, u1, u1, u0], [1, 1, 1 - band, 1 - band]);
+    addQuad([a, d, c, b], [0, 0, 0, 0], [u0, u0, u1, u1], [0, band, band, 0]);
+  }
+  if (!close) {
+    const last = outer.length - 1;
+    addQuad([outer[0], outer[0], inner[0], inner[0]], [0, h, h, 0], [0, 1, 1, 0], [1, 1, 1 - band, 1 - band]);
+    addQuad([outer[last], inner[last], inner[last], outer[last]], [0, 0, h, h],
+      [0, 0, 1, 1], [1, 1 - band, 1 - band, 1]);
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geometry.computeVertexNormals();
+  return geometry;
+};
+
 /**
  * Build the wall BODY as a single water-tight extruded footprint: the rounded thick-stroke
  * outline of the centerline (closed => outer rail + inner rail hole; open => single outline),
@@ -335,6 +390,9 @@ const buildBodyGeometry = (
   }
 
   const { left, right } = computeOffsetRails(samples, halfWidth, close);
+  if (data.uvMode === 'stretch') {
+    return buildAtlasGeometry(left, right, samples, data, close);
+  }
   const m = samples.length;
   const shape = new THREE.Shape();
   if (close && m >= MIN_CLOSED_PATH_POINTS) {
@@ -347,7 +405,7 @@ const buildBodyGeometry = (
   // shape space (x, -z, height) → world (x, height, z)
   geo.rotateX(-Math.PI / 2);
   // 用沿墙长 / 墙高的 UV 覆盖 ExtrudeGeometry 默认的俯视轮廓 UV（墙洞经 CSG 插值继承）。
-  applyWallUV(geo, samples, data.height, data.uvMode ?? 'repeat', close);
+  applyWallUV(geo, samples, close);
   return geo;
 };
 
@@ -355,7 +413,7 @@ const buildBodyGeometry = (
  * Build one hole as a water-tight extruded prism in WORLD space, positioned/oriented on its
  * segment's face and oversized across so it cuts clean through the wall thickness.
  */
-const buildHoleGeometry = (h: WallHole, runs: Run[], width: number): THREE.BufferGeometry | null => {
+const buildHoleGeometry = (h: WallHole, runs: Run[], data: WallData): THREE.BufferGeometry | null => {
   // segment 是必填墙段索引。缺失 / NaN / 小数时会导致 runs[h.segment] 取到 undefined → run.len
   // 抛 TypeError → 整面墙构造失败退 fallback（实证：codegen 生成仓库时 hole 漏 segment，改墙色
   // 因此失效）。此处兜底：非法 segment 直接跳过该洞，墙体照常渲染（仅缺挖洞）。
@@ -381,8 +439,29 @@ const buildHoleGeometry = (h: WallHole, runs: Run[], width: number): THREE.Buffe
   traceContour(shape, rounded);
 
   // Oversized across so the prism pokes through both wall surfaces → clean boolean cut.
-  const acrossDepth = width + HOLE_OVERSIZE;
+  const acrossDepth = data.width + HOLE_OVERSIZE;
   const geo = new THREE.ExtrudeGeometry(shape, { depth: acrossDepth, bevelEnabled: false, steps: 1 });
+  if (data.uvMode === 'stretch') {
+    const { start, count } = geo.groups[1];
+    const positions = geo.getAttribute('position');
+    const uv = geo.getAttribute('uv');
+    const { totalLen } = computeWallArcLengths(rounded, true);
+    const band = atlasBand(data.width, data.height);
+    let distance = 0;
+    for (let i = start; i < start + count; i += 6) {
+      const edgeLength = Math.hypot(
+        positions.getX(i + 1) - positions.getX(i),
+        positions.getY(i + 1) - positions.getY(i),
+      );
+      for (let j = 0; j < 6; j++) {
+        const u = (distance + ([1, 3, 4].includes(j) ? edgeLength : 0)) / totalLen;
+        // Interpolation through the oversized cutter lands inside the band at the wall faces.
+        const across = (positions.getZ(i + j) - HOLE_OVERSIZE / 2) / data.width;
+        uv.setXY(i + j, u, 1 - across * band);
+      }
+      distance += edgeLength;
+    }
+  }
 
   // Orient: shape.x → along run, shape.y → up, shape.z → across; origin at run.start, centered across.
   const dx = (run.end.x - run.start.x) / run.len;
@@ -441,7 +520,7 @@ const buildWallGeometry = (data: WallData, evaluator: Evaluator): THREE.BufferGe
   let current = new Brush(body);
   current.updateMatrixWorld();
   for (const h of holes) {
-    const hg = buildHoleGeometry(h, runs, data.width);
+    const hg = buildHoleGeometry(h, runs, data);
     if (!hg) {
       continue; // eslint-disable-line no-continue
     }
@@ -467,8 +546,11 @@ const buildWallGeometry = (data: WallData, evaluator: Evaluator): THREE.BufferGe
  * - 每个拐角按 `radius` 倒圆角；数组形式可逐顶点指定，`undefined` 回退到全局值；
  *   `close = true` 时形成环形墙体
  * - 支持每段独立的墙洞（{@link WallHole}，窗 / 门），按段局部坐标描述并贯通墙体厚度
- * - UV 沿墙长（u）/ 墙高（v）重算，支持 `uvMode: 'repeat' | 'stretch'`，
- *   便于整面贴图（砖墙 / 窗户）；墙洞经 CSG 挖出后贴图在开口周围连续过渡
+ * - `walls[].uvMode` 默认 `repeat`，按米平铺。设为 `stretch` 时使用单张图集：
+ *   图片顶部为墙顶、底部为墙底，中间左半为外墙、右半为内墙。
+ *   顶部和底部各占图片高度的 `width / (height + 2 * width)`。
+ *   开放路径沿行进方向右侧为外墙，墙端和门窗洞口的切面复用顶部条带。
+ *   可用 `walls[].atlasAspect` 传入图片像素宽度除以像素高度，内外墙各自按比例铺满并居中裁切。
  * - 所有墙体共享同一材质；未传入材质时使用默认 `MeshStandardMaterial`
  * - 实现 {@link IDisposable} —— `dispose()` 释放全部几何体（自建材质一并释放）
  *

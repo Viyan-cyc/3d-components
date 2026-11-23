@@ -41,3 +41,41 @@ await settled(()=>{zoom=9;emit('zoom');emit('moveend');});assert.equal(count().b
 binding.dispose();assert([...events.values()].every(v=>v.size===0));
 console.log('PASS transparent candidate, cancellation/commit, stale read, filtered complete + retained, raw fallback, zoom and cleanup ('+commits+' commits)');
 
+// Building commits arriving during a slow read queue one refresh instead of cancelling every read.
+zoom=16;opacity.a=1;opacity.b=0;opacity.retained=0;opacity.raw=0;
+let listener, unsubscribed=false, reads=0, results=0;
+const originalSource=map.getSource;
+let allowRead, signalRead;
+const blocked=new Promise(resolve=>{allowRead=resolve;});
+const started=new Promise(resolve=>{signalRead=resolve;});
+map.getSource=id=>{
+ const source=originalSource(id);
+ if(id!=='a')return source;
+ return {...source,getData:async()=>{
+  const value=await source.getData();
+  if(++reads===1){signalRead();await blocked;}
+  return value;
+ }};
+};
+let finish,reject;
+const committed=new Promise((resolve,fail)=>{finish=resolve;reject=fail;});
+const committedBinding=attachSurfaceParticleScan({
+ map,scene:new THREE.Group(),origin:[114.06,22.543],invalidate(){},onFrame:()=>()=>{},
+ getMeshes:()=>[],acceptsLayer:()=>true,completeLayer:id=>id==='a',growth:()=>1,visible:()=>true,
+ onBuildingsCommitted:cb=>{listener=cb;return()=>{unsubscribed=true;};},
+ onStatus:status=>{if(status.startsWith('采样失败'))reject(Error(status));else if(++results===2)finish();},
+},{enabled:true,radius:200,centerX:0,centerZ:0});
+const timeout=setTimeout(()=>reject(Error('continuously updated building sample did not finish')),5000);
+try{
+ await Promise.race([started,committed]);
+ data.a=[a,b];
+ listener(1);listener(2);listener(2);listener(3);
+ allowRead();
+ await committed;
+ assert.equal(reads,2);
+ assert.equal(committedBinding.component.userData.surfaceCollectionRevision,2);
+ assert.equal(committedBinding.component.userData.surfaceDiagnostics.buildings,2);
+}finally{clearTimeout(timeout);committedBinding.dispose();}
+assert(unsubscribed);assert([...events.values()].every(v=>v.size===0));
+console.log('PASS building commits coalesce during a running sample and unsubscribe on disposal');
+

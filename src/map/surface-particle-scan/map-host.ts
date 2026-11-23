@@ -25,6 +25,10 @@ export interface SurfaceScanHost {
  /** Model growth relative to getMeshes matrices. Defaults to growth for legacy callers. */
  meshGrowth?:()=>number;
  visible:()=>boolean;
+ /** Optional authoritative building commit notifications from the map owner. */
+ onBuildingsCommitted?:(listener:(revision:number)=>void)=>()=>void;
+ /** Optional notification for committed changes to independently loaded models. */
+ onMeshesChanged?:(listener:()=>void)=>()=>void;
  onUpdate?:()=>void;
  onStatus?:(status:string)=>void;
 }
@@ -37,6 +41,7 @@ export function attachSurfaceParticleScan(host:SurfaceScanHost,options:Partial<S
  const shown=(id:string)=>{const l=map.getLayer(id);if(!l)return false;const zoom=map.getZoom();return map.getLayoutProperty(id,'visibility')!=='none'&&map.getPaintProperty(id,'fill-extrusion-opacity')!==0&&(l.minzoom===undefined||zoom>=l.minzoom)&&(l.maxzoom===undefined||zoom<l.maxzoom);};
  const featureKey=(f:GeoJSON.Feature)=>f.id!==undefined?'id:'+f.id:f.properties?.__roundKey!==undefined?'round:'+f.properties.__roundKey:null;
  let disposed=false,timer:ReturnType<typeof setTimeout>|undefined,busy=false,pending=false,modelReady=false,lastSignature="",generation=0;
+ let collectionRevision=0;
  const invalidate=()=>{if(!disposed)host.invalidate();};
  const component=new SurfaceParticleScan(invalidate,options);host.scene.add(component);
 
@@ -44,6 +49,7 @@ export function attachSurfaceParticleScan(host:SurfaceScanHost,options:Partial<S
  const local=(ll:number[]):[number,number]=>{const p=maplibregl.MercatorCoordinate.fromLngLat([ll[0]!,ll[1]!]);return [(p.x-mc.x)/unit,(p.y-mc.y)/unit];};
 
  const collect=async()=>{
+  timer=undefined;
   if(disposed)return;
   if(busy){pending=true;return;}busy=true;const request=generation,state=displayState();
   const stale=()=>disposed||request!==generation||state!==displayState();
@@ -80,31 +86,49 @@ export function attachSurfaceParticleScan(host:SurfaceScanHost,options:Partial<S
    if(stale()){pending=!disposed;return;}
    committedState=state;layerSignature=state;invalidate();
    modelReady=data.meshes.length>0;
-   component.userData.surfaceCollectionRevision=request;
+   component.userData.surfaceCollectionRevision=++collectionRevision;
    component.userData.surfaceDiagnostics={completeFeatures:complete,fallbackFeatures:fallback,buildings:data.buildings.length,meshes:data.meshes.length};
    if(!disposed)host.onStatus?.(`完整轮廓 ${complete} · 查询回退 ${fallback}；${data.buildings.length} 个建筑轮廓 · ${data.meshes.length} 个模型网格`);
   }catch(error){if(!disposed)host.onStatus?.('采样失败：'+String(error));}finally{busy=false;if(pending&&!disposed){pending=false;schedule();}}
  };
- const schedule=()=>{if(disposed)return;generation++;clearTimeout(timer);timer=setTimeout(collect,180);};
- const onSource=(e:{sourceId?:string;isSourceLoaded?:boolean;sourceDataType?:string})=>{if(e.sourceDataType==='content'&&e.isSourceLoaded&&e.sourceId&&(map.getStyle().layers??[]).some(l=>l.type==='fill-extrusion'&&host.acceptsLayer(l.id)&&l.source===e.sourceId))schedule();};
+ // Coalesce new data without invalidating an in-flight sample of the same display state.
+ const schedule=()=>{
+  if(disposed)return;
+  if(busy){pending=true;return;}
+  if(timer===undefined)timer=setTimeout(collect,180);
+ };
+ let buildingRevision:number|undefined;
+ const stopBuildings=host.onBuildingsCommitted?.(revision=>{
+  if(revision===buildingRevision)return;
+  buildingRevision=revision;
+  schedule();
+ });
+ const stopMeshes=host.onMeshesChanged?.(schedule);
+ const onSource=(e:{sourceId?:string;isSourceLoaded?:boolean;sourceDataType?:string})=>{
+  if(e.sourceDataType!=='content'||!e.isSourceLoaded||!e.sourceId)return;
+  const visibleSource=(map.getStyle().layers??[]).some(l=>l.type==='fill-extrusion'&&l.source===e.sourceId
+   &&host.acceptsLayer(l.id)&&shown(l.id)&&(!stopBuildings||!host.completeLayer(l.id)));
+  if(visibleSource)schedule();
+ };
  // Style events include repeated unchanged assignments. Compare only accepted
  // building-layer state after rendering; a committed buffer switch must refresh
  // sampling even when updateData has no geometry changes or content event.
  const onStyle=()=>{layerDirty=true;};
- const onMoveEnd=()=>{layerDirty=true;schedule();};
+ const onMoveEnd=()=>{layerDirty=true;generation++;schedule();};
+ const onStyleLoad=()=>{layerDirty=true;generation++;committedState='';schedule();};
  const onRender=()=>{if(disposed||!layerDirty)return;layerDirty=false;
   const signature=displayState();
   if(signature!==layerSignature){layerSignature=signature;schedule();}
  };
  map.on('styledata',onStyle);map.on('render',onRender);
- map.on('zoom',onStyle);map.on('moveend',onMoveEnd);map.on('sourcedata',onSource);map.on('style.load',schedule);
+ map.on('zoom',onStyle);map.on('moveend',onMoveEnd);map.on('sourcedata',onSource);map.on('style.load',onStyleLoad);
  const stop=host.onFrame(delta=>{
   if(disposed)return;
   const canvas=map.getCanvas(),growth=host.growth();
   component.setFrame(growth,canvas.width/Math.max(1,canvas.clientWidth),canvas.width,canvas.height,host.visible()&&committedState===(layerDirty?displayState():layerSignature),host.meshGrowth?.()??growth);
-  if(!modelReady&&host.getMeshes().length){modelReady=true;schedule();}
+  if(!stopMeshes&&!modelReady&&host.getMeshes().length){modelReady=true;schedule();}
   if(lastSignature && component.tick(delta))invalidate();if(!disposed)host.onUpdate?.();
  },()=>!disposed&&!!lastSignature&&component.getState().playing&&component.getState().enabled&&host.visible());
  schedule();invalidate();
- return {component,refresh:schedule,dispose:()=>{if(disposed)return;disposed=true;pending=false;clearTimeout(timer);stop();map.off('styledata',onStyle);map.off('render',onRender);map.off('zoom',onStyle);map.off('moveend',onMoveEnd);map.off('sourcedata',onSource);map.off('style.load',schedule);component.dispose();}};
+ return {component,refresh:schedule,dispose:()=>{if(disposed)return;disposed=true;pending=false;clearTimeout(timer);stopBuildings?.();stopMeshes?.();stop();map.off('styledata',onStyle);map.off('render',onRender);map.off('zoom',onStyle);map.off('moveend',onMoveEnd);map.off('sourcedata',onSource);map.off('style.load',onStyleLoad);component.dispose();}};
 }

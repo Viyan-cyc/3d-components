@@ -20,7 +20,7 @@ export { Grid } from './Grid';
 export type { GridOptions, GridPlane } from './Grid';
 export { Path } from './Path';
 export type {
-  PathOptions, PathData, PathMode, FlowOptions,
+  PathOptions, PathData, PathMode, PathStyleOptions, FlowOptions,
 } from './Path';
 
 export { Rack } from './Rack';

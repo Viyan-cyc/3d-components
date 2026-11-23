@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Wall } from '../../../src/core/Wall';
+import { Wall, type WallData } from '../../../src/core/Wall';
 import { createScene, createGround, startLoop, addSimpleOrbit } from '../../shared/scene-setup';
 
 // ---- Wall Demo ----
@@ -19,6 +19,14 @@ export function initDemo(canvas: HTMLCanvasElement, ctrl: HTMLElement): void {
     tex.anisotropy = 8;
     rebuild();
   });
+  const width = 0.25;
+  const atlasImage = new Image();
+  const atlasCanvas = document.createElement('canvas');
+  const atlasTexture = new THREE.CanvasTexture(atlasCanvas);
+  atlasTexture.colorSpace = THREE.SRGBColorSpace;
+  atlasTexture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  atlasImage.onload = () => rebuild();
+  atlasImage.src = new URL('./wall-atlas.png', import.meta.url).href;
   // 四个拐角（按 path 顶点顺序）：左前 / 右前 / 右后 / 左后
   const cornerNames = ['左前', '右前', '右后', '左后'];
   const params = {
@@ -29,7 +37,7 @@ export function initDemo(canvas: HTMLCanvasElement, ctrl: HTMLElement): void {
     close: true,
     door: true,
     texture: true,
-    uvMode: 'repeat' as 'repeat' | 'stretch',
+    uvMode: 'stretch' as WallData['uvMode'],
   };
   let wall: Wall | null = null;
 
@@ -42,27 +50,39 @@ export function initDemo(canvas: HTMLCanvasElement, ctrl: HTMLElement): void {
 
     // 构建 radius 参数：如果启用逐顶点，用 corners 数组（undefined 回退到全局值）；否则用全局标量
     const radius = params.usePerCorner ? params.corners : params.globalRadius;
+    const sourceBand = 25;
+    const middle = Math.round(params.height * sourceBand / width);
+    const atlasHeight = middle + 2 * sourceBand;
 
     wall = new Wall({
       walls: [{
         // 6×4 矩形房间（围绕原点）
         path: [[-3, 0, -2], [3, 0, -2], [3, 0, 2], [-3, 0, 2]],
-        width: 0.25,
+        width,
         height: params.height,
         radius,
         radiusSegments: 16,
         close: params.close,
-        uvMode: params.uvMode,            // repeat=按米平铺 / stretch=一张铺满
+        uvMode: params.uvMode,
+        atlasAspect: atlasImage.naturalWidth / atlasHeight,
         hole,
       }],
       material: wallMaterial,
     });
-    // 贴图：repeat 模式下 u/v 为米，1m 重复一次；stretch 模式下一张铺满整面墙。
-    if (params.texture) {
-      wallTexture.repeat.set(
-        params.uvMode === 'stretch' ? 1 : 1,
-        params.uvMode === 'stretch' ? 1 : 1 / params.height,
-      );
+    if (params.texture && params.uvMode === 'stretch' && atlasImage.naturalWidth) {
+      const w = atlasImage.naturalWidth;
+      const sourceMiddle = atlasImage.naturalHeight - 2 * sourceBand;
+      atlasCanvas.width = w;
+      atlasCanvas.height = atlasHeight;
+      const ctx = atlasCanvas.getContext('2d')!;
+      ctx.drawImage(atlasImage, 0, 0, w, sourceBand, 0, 0, w, sourceBand);
+      ctx.drawImage(atlasImage, 0, sourceBand, w, sourceMiddle, 0, sourceBand, w, middle);
+      ctx.drawImage(atlasImage, 0, sourceBand + sourceMiddle, w, sourceBand, 0, sourceBand + middle, w, sourceBand);
+      atlasTexture.needsUpdate = true;
+      wallMaterial.map = atlasTexture;
+      wallMaterial.color.set(0xffffff);
+    } else if (params.texture && params.uvMode !== 'stretch') {
+      wallTexture.repeat.set(1, 1);
       wallMaterial.map = wallTexture;
       wallMaterial.color.set(0xffffff);
     } else {
@@ -95,8 +115,8 @@ export function initDemo(canvas: HTMLCanvasElement, ctrl: HTMLElement): void {
     <label class="check"><input type="checkbox" id="inp-wall-t" checked>贴图 texture</label>
     <label><span>UV:</span>
       <select id="sel-wall-uv">
-        <option value="repeat" selected>repeat · 按米平铺</option>
-        <option value="stretch">stretch · 铺满整墙</option>
+        <option value="repeat">repeat · 按米平铺</option>
+        <option value="stretch" selected>stretch · 铺满整墙</option>
       </select></label>`;
 
   // 高度
@@ -162,7 +182,7 @@ export function initDemo(canvas: HTMLCanvasElement, ctrl: HTMLElement): void {
 
   // UV 模式
   ctrl.querySelector('#sel-wall-uv')!.addEventListener('change', (e) => {
-    params.uvMode = (e.target as HTMLSelectElement).value as 'repeat' | 'stretch';
+    params.uvMode = (e.target as HTMLSelectElement).value as WallData['uvMode'];
     rebuild();
   });
 

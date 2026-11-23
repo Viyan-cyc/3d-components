@@ -19,10 +19,10 @@ export function initDemo(canvas: HTMLCanvasElement, ctrl: HTMLElement): void {
   const material = new THREE.MeshStandardMaterial({ color: 0x4a90e2, roughness: 0.4, metalness: 0.2 });
 
   const params = {
-    geo: 'icosahedron' as keyof typeof geometries,
-    color: '#ff3b3b',
-    thickness: 0.05,
-    screenspace: false,
+    geo: 'box' as keyof typeof geometries,
+    color: '#ffffff',
+    thickness: 2,
+    screenspace: true,
     angle: Math.PI,
   };
 
@@ -41,7 +41,6 @@ export function initDemo(canvas: HTMLCanvasElement, ctrl: HTMLElement): void {
       screenspace: params.screenspace,
       angle: params.angle,
     });
-    if (params.screenspace) outline.attachRenderer(renderer);
     mesh.add(outline);
     scene.add(mesh);
   }
@@ -51,17 +50,23 @@ export function initDemo(canvas: HTMLCanvasElement, ctrl: HTMLElement): void {
   ctrl.innerHTML = `
     <label><span>几何 Geometry:</span>
       <select id="sel-o-geo">
-        <option value="icosahedron" selected>icosahedron · 二十面体</option>
+        <option value="icosahedron">icosahedron · 二十面体</option>
         <option value="torusKnot">torusKnot · 环面结</option>
-        <option value="box">box · 立方体</option>
+        <option value="box" selected>box · 立方体</option>
       </select></label>
     <label><span>颜色 Color:</span>
-      <input type="color" id="inp-o-color" value="#ff3b3b"></label>
-    <label><span>厚度 thickness: <code id="v-o-thk">0.050</code></span>
-    <input type="range" id="inp-o-thk" min="0" max="0.3" step="0.005" value="0.05"></label>
+      <input type="color" id="inp-o-color" value="#ffffff"></label>
+    <label><span>厚度 <code id="v-o-thk">2 px</code></span>
+    <input type="range" id="inp-o-thk" min="0" max="8" step="0.25" value="2"></label>
     <label><span>折痕 angle: <code id="v-o-ang">3.14</code></span>
     <input type="range" id="inp-o-ang" min="0" max="${Math.PI.toFixed(4)}" step="0.01" value="${Math.PI.toFixed(4)}"></label>
-    <label class="check"><input type="checkbox" id="inp-o-ss">屏幕空间 screenspace</label>`;
+    <label class="check"><input type="checkbox" id="inp-o-ss" checked>屏幕空间 screenspace</label>`;
+
+  const thicknessInput = ctrl.querySelector<HTMLInputElement>('#inp-o-thk')!;
+  const thicknessLabel = ctrl.querySelector('#v-o-thk')!;
+  const updateThicknessLabel = () => {
+    thicknessLabel.textContent = params.screenspace ? `${params.thickness} px` : params.thickness.toFixed(3);
+  };
 
   ctrl.querySelector('#sel-o-geo')!.addEventListener('change', (e) => {
     params.geo = (e.target as HTMLSelectElement).value as keyof typeof geometries;
@@ -73,7 +78,7 @@ export function initDemo(canvas: HTMLCanvasElement, ctrl: HTMLElement): void {
   });
   ctrl.querySelector('#inp-o-thk')!.addEventListener('input', (e) => {
     params.thickness = +(e.target as HTMLInputElement).value;
-    ctrl.querySelector('#v-o-thk')!.textContent = params.thickness.toFixed(3);
+    updateThicknessLabel();
     rebuild();
   });
   ctrl.querySelector('#inp-o-ang')!.addEventListener('input', (e) => {
@@ -83,6 +88,11 @@ export function initDemo(canvas: HTMLCanvasElement, ctrl: HTMLElement): void {
   });
   ctrl.querySelector('#inp-o-ss')!.addEventListener('change', (e) => {
     params.screenspace = (e.target as HTMLInputElement).checked;
+    params.thickness = params.screenspace ? 2 : 0.05;
+    thicknessInput.max = params.screenspace ? '8' : '0.3';
+    thicknessInput.step = params.screenspace ? '0.25' : '0.005';
+    thicknessInput.value = String(params.thickness);
+    updateThicknessLabel();
     rebuild();
   });
 
