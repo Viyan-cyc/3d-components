@@ -55,18 +55,7 @@ export interface MyComponentOptions extends ComponentOptions {
 
 ### 4. 同步组件资产到 skill
 
-组件改完（含文档注释），在**本仓库根目录**执行：
-
-```bash
-node <generate-3d-scene skill 路径>/scripts/sync-components.mjs --src .
-# 例：node D:\cyc\project\octo\gts\test\ep-coder\skills\generate-3d-scene\scripts\sync-components.mjs --src .
-```
-
-脚本自动做四步：`npm run build` → `npm pack` 出 tgz → tgz 拷入 skill `vendor/` →
-typedoc 从源码 TSDoc 生成两级 md（`component-catalog.md` + `component-docs/<Name>.md`）。
-
-**门禁**：导出面组件缺类文档或 `@example` 时脚本非零退出并列出清单——补齐注释重跑即可。
-vendored 三方组件不补文档，加入脚本头部 `VENDORED` 豁免名单。
+组件通过入库审核后，按目标 generate-3d-scene Skill 的 `references/component-sync.md` 准备、审阅并应用同步计划。该文档维护当前命令、参数和同步门禁。组件包、目录和用法页按同一计划更新。
 
 ## 版本与发布
 
