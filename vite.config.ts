@@ -19,6 +19,7 @@ export default defineConfig({
         index: resolve(__dirname, 'src/index.ts'),
         labels: resolve(__dirname, 'src/labels/index.ts'),
         map: resolve(__dirname, 'src/map/index.ts'),
+        architecture: resolve(__dirname, 'src/architecture/index.ts'),
         core: resolve(__dirname, 'src/core/index.ts'),
         heat: resolve(__dirname, 'src/heat/index.ts'),
         material: resolve(__dirname, 'src/material/index.ts'),

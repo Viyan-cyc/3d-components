@@ -1,0 +1,74 @@
+{
+  "south": [
+    {
+      "layer": "WALL",
+      "handle": "A0",
+      "instances": [],
+      "points": [
+        [
+          0,
+          0
+        ],
+        [
+          6000,
+          0
+        ]
+      ],
+      "origin": "measured"
+    }
+  ],
+  "east": [
+    {
+      "layer": "WALL",
+      "handle": "A1",
+      "instances": [],
+      "points": [
+        [
+          6000,
+          0
+        ],
+        [
+          6000,
+          4000
+        ]
+      ],
+      "origin": "measured"
+    }
+  ],
+  "door": [
+    {
+      "layer": "DOOR",
+      "handle": "A2",
+      "instances": [],
+      "points": [
+        [
+          1000,
+          0
+        ],
+        [
+          2000,
+          0
+        ]
+      ],
+      "origin": "measured"
+    }
+  ],
+  "window": [
+    {
+      "layer": "WINDOW",
+      "handle": "A3",
+      "instances": [],
+      "points": [
+        [
+          6000,
+          1500
+        ],
+        [
+          6000,
+          3000
+        ]
+      ],
+      "origin": "measured"
+    }
+  ]
+}

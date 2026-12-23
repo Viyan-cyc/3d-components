@@ -433,6 +433,7 @@ export default defineConfig([
   globalIgnores([
     '**/*.d.ts',
     'dist/',
+    'dist-docs/',
     'build/',
     'coverage/',
     'node_modules/',

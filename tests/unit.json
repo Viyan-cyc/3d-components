@@ -1,0 +1,110 @@
+{
+  "schemaVersion": 1,
+  "id": "studio",
+  "unit": "m",
+  "levels": [
+    {
+      "id": "L1",
+      "name": "一层",
+      "height": 3,
+      "elevation": 0
+    }
+  ],
+  "elements": [
+    {
+      "levelId": "L1",
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "id": "floor",
+      "kind": "slab",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "width": 6,
+      "depth": 4.6,
+      "thickness": 0.18
+    },
+    {
+      "levelId": "L1",
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "id": "wall",
+      "kind": "wall",
+      "position": [
+        0,
+        0,
+        -2.2
+      ],
+      "path": [
+        [
+          -3,
+          0,
+          0
+        ],
+        [
+          3,
+          0,
+          0
+        ]
+      ],
+      "width": 0.2,
+      "height": 3,
+      "close": false
+    },
+    {
+      "levelId": "L1",
+      "id": "entry",
+      "kind": "door",
+      "wallId": "wall",
+      "segment": 0,
+      "offset": 2,
+      "sill": 0,
+      "width": 0.9,
+      "height": 2.1
+    },
+    {
+      "levelId": "L1",
+      "rotation": [
+        0,
+        0.33,
+        0
+      ],
+      "id": "A",
+      "kind": "chair",
+      "position": [
+        -1.32,
+        0,
+        0.38
+      ],
+      "width": 0.65,
+      "depth": 0.64,
+      "height": 1.02
+    },
+    {
+      "levelId": "L1",
+      "rotation": [
+        0,
+        -0.33,
+        0
+      ],
+      "id": "B",
+      "kind": "chair",
+      "position": [
+        1.32,
+        0,
+        0.38
+      ],
+      "width": 0.65,
+      "depth": 0.64,
+      "height": 1.02
+    }
+  ]
+}

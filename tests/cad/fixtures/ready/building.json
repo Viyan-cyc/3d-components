@@ -1,0 +1,97 @@
+{
+  "schemaVersion": 1,
+  "id": "L01",
+  "unit": "m",
+  "levels": [
+    {
+      "id": "L1",
+      "name": "一层",
+      "height": 3,
+      "elevation": 0
+    }
+  ],
+  "elements": [
+    {
+      "id": "south",
+      "levelId": "L1",
+      "kind": "wall",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "path": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          6,
+          0,
+          0
+        ]
+      ],
+      "close": false,
+      "width": 0.2,
+      "height": 3
+    },
+    {
+      "id": "east",
+      "levelId": "L1",
+      "kind": "wall",
+      "position": [
+        6,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "path": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          -4
+        ]
+      ],
+      "close": false,
+      "width": 0.2,
+      "height": 3
+    },
+    {
+      "id": "door",
+      "levelId": "L1",
+      "kind": "door",
+      "wallId": "south",
+      "segment": 0,
+      "offset": 1,
+      "width": 1,
+      "height": 2.1,
+      "sill": 0
+    },
+    {
+      "id": "window",
+      "levelId": "L1",
+      "kind": "window",
+      "wallId": "east",
+      "segment": 0,
+      "offset": 1.5,
+      "width": 1.5,
+      "height": 1.2,
+      "sill": 0.9
+    }
+  ]
+}

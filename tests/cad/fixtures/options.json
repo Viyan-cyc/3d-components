@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "levels": [
+    {
+      "id": "L1",
+      "name": "一层",
+      "height": 3,
+      "elevation": 0
+    }
+  ],
+  "layerMap": {
+    "WALL": "wall",
+    "DOOR": "door",
+    "WINDOW": "window"
+  },
+  "heightDefaults": {
+    "wall": 3,
+    "door": 2.1,
+    "window": 1.2,
+    "sill": 0.9
+  }
+}

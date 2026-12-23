@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "toolVersion": "0.0.0-fixture",
+  "inputSha256": "ececc6ac2150a61c7143bc72da9db1bad1cf69ff9713c6b03a1dbaaad3e30690",
+  "optionsSha256": "47ea20a6ef0fefe18e75c6ce9112c88f26dfd56071371dc8d6e614433c9c1e0e",
+  "unit": "mm",
+  "transforms": {
+    "L1": {
+      "forward": [
+        0.001,
+        0,
+        0,
+        0,
+        -0.001,
+        0
+      ],
+      "inverse": [
+        1000,
+        0,
+        0,
+        0,
+        -1000,
+        0
+      ]
+    }
+  },
+  "entities": {
+    "total": 4,
+    "used": 4,
+    "ignored": 0,
+    "unresolved": 0
+  },
+  "assumptions": [
+    "墙厚 0.20 m 为自制夹具约定，未从中心线量得。",
+    "单层、标高与高度由 options 确认。"
+  ],
+  "issues": [],
+  "status": "ready"
+}

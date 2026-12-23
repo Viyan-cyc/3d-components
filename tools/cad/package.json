@@ -1,0 +1,10 @@
+{
+ "name":"@a3d/cad-offline",
+ "version":"0.7.0",
+ "private":true,
+ "type":"module",
+ "license":"MIT",
+ "engines":{"node":">=24"},
+ "scripts":{"build":"node package.mjs","test":"node --test ../../tests/cad/package.test.mjs"},
+ "devDependencies":{"esbuild":"0.25.12","three":"0.185.1"}
+}

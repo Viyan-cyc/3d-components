@@ -9,3 +9,12 @@ Thumbs.db
 /dist-docs/
 /3d-components.zip
 /.tmp-*.log
+
+# Local build, test and CAD Python environments
+/.cache/
+/coverage/
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+/.tmp-*.tgz

@@ -1,5 +1,6 @@
 
 import * as THREE from 'three';
+import { validWallRails } from '../utils/wall-rails';
 import { Brush, Evaluator, SUBTRACTION } from 'three-bvh-csg';
 import {
   type Corner,
@@ -262,22 +263,23 @@ const computeOffsetRails = (samples: V2[], halfWidth: number, close: boolean) =>
   const left: V2[] = [];
   const right: V2[] = [];
   for (let i = 0; i < m; i++) {
-    let tx: number;
-    let ty: number;
-    if (close) {
-      const p0 = samples[(i - 1 + m) % m];
-      const p2 = samples[(i + 1) % m];
-      tx = p2.x - p0.x;
-      ty = p2.y - p0.y;
-    } else {
-      const a = samples[Math.max(0, i - 1)];
-      const b = samples[Math.min(m - 1, i + 1)];
-      tx = b.x - a.x;
-      ty = b.y - a.y;
+    // Intersect the two parallel offsets. A chord between neighbours
+    // biases the normal towards the longer run and tapers the shorter one.
+    const prev = samples[(i + m - 1) % m];
+    const curr = samples[i];
+    const next = samples[(i + 1) % m];
+    const incoming = curr.clone().sub(prev).normalize();
+    const outgoing = next.clone().sub(curr).normalize();
+    if (!close && i === 0) {
+      incoming.copy(outgoing);
     }
-    const tl = Math.hypot(tx, ty) || 1;
-    const nx = -ty / tl;
-    const ny = tx / tl;
+    if (!close && i === m - 1) {
+      outgoing.copy(incoming);
+    }
+    const bisector = incoming.add(outgoing);
+    const scale = bisector.normalize().dot(outgoing);
+    const nx = -bisector.y / scale;
+    const ny = bisector.x / scale;
     left.push(new THREE.Vector2(samples[i].x + nx * halfWidth, samples[i].y + ny * halfWidth));
     right.push(new THREE.Vector2(samples[i].x - nx * halfWidth, samples[i].y - ny * halfWidth));
   }
@@ -385,7 +387,7 @@ const buildBodyGeometry = (
   const halfWidth = data.width / 2;
   const centerline = data.path.map(toShape2D);
   const samples = filletPolyline(centerline, radius, radiusSegments, close);
-  if (samples.length < 2) {
+  if (!validWallRails(samples, halfWidth, close)) {
     return null;
   }
 
