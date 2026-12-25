@@ -140,6 +140,16 @@
         "default": "./dist/cjs/labels.cjs"
       }
     },
+    "./wireless": {
+      "import": {
+        "types": "./dist/es/wireless.d.ts",
+        "default": "./dist/es/wireless.js"
+      },
+      "require": {
+        "types": "./dist/cjs/wireless.d.ts",
+        "default": "./dist/cjs/wireless.cjs"
+      }
+    },
     "./map": {
       "import": {
         "types": "./dist/es/map.d.ts",

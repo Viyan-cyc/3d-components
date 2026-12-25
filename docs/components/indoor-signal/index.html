@@ -1,0 +1,74 @@
+<!-- intake-objects:v1 -->
+<div class="page"><h2>SignalField · SignalCoverage · SignalPropagation</h2><div class="demo-card"><canvas aria-label="组合演示"></canvas><div class="demo-ctrl"></div></div><section id="api-SignalField"><h3>SignalField</h3><p>共享依赖</p><span class="tag">import <code>@a3d/a3d-components/wireless</code></span>
+
+<p class="desc">Host-owned, single source strength model. Distances and wall gap offsets in metres.</p>
+
+<h3>Constructor</h3><div class="sig">new SignalField(data: SignalData, options?: Partial&lt;FieldOptions&gt;): SignalField</div>
+<h4>Parameters — <code>Controls</code></h4><table class="pt"><thead><tr><th>参数</th><th>类型</th><th>默认值</th><th>说明</th></tr></thead><tbody><tr><td>loss</td><td>number</td><td>0.51</td><td>单墙损耗；比例；0–1</td></tr>
+<tr><td>range</td><td>number</td><td>6</td><td>覆盖半径；m；2–15</td></tr></tbody></table>
+<p>本表是调节面板参数；完整构造参数见上方接口。未列出的可选参数不推断默认值。</p>
+<h4><code>SignalData</code></h4><table class="pt"><thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead><tbody><tr><td>rooms</td><td><code>P[][]</code></td><td></td></tr><tr><td>walls</td><td><code>Barrier[]</code></td><td></td></tr><tr><td>zones</td><td><code>Zone[]</code></td><td></td></tr><tr><td>source</td><td><code>P</code></td><td></td></tr></tbody></table>
+<h4><code>Partial&lt;FieldOptions&gt;</code></h4><table class="pt"><thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead><tbody><tr><td>range?</td><td><code>number</code></td><td></td></tr><tr><td>loss?</td><td><code>number</code></td><td></td></tr></tbody></table>
+<h3>Properties</h3><table class="pt"><thead><tr><th>属性</th><th>类型</th><th>说明</th></tr></thead><tbody><tr><td>revision</td><td><code>number</code></td><td></td></tr><tr><td>rooms</td><td><code>P[][]</code></td><td></td></tr><tr><td>source</td><td><code>P</code></td><td></td></tr><tr><td>walls</td><td><code>Barrier[]</code></td><td></td></tr><tr><td>zones</td><td><code>Zone[]</code></td><td></td></tr><tr><td>range</td><td><code>number</code></td><td></td></tr><tr><td>loss</td><td><code>number</code></td><td></td></tr></tbody></table>
+<h3>Methods</h3><div class="method"><div class="sig" style="overflow-wrap:anywhere;white-space:pre-wrap">SignalField.setData(data: SignalData): void</div><p>Validate a complete replacement before publishing its revision.</p></div>
+<div class="method"><div class="sig" style="overflow-wrap:anywhere;white-space:pre-wrap">SignalField.setSource(source: P): void</div></div>
+<div class="method"><div class="sig" style="overflow-wrap:anywhere;white-space:pre-wrap">SignalField.setOptions(patch: Partial&lt;FieldOptions&gt;): void</div></div>
+<div class="method"><div class="sig" style="overflow-wrap:anywhere;white-space:pre-wrap">SignalField.subscribe(fn: () =&gt; void): () =&gt; void</div></div>
+<div class="method"><div class="sig" style="overflow-wrap:anywhere;white-space:pre-wrap">SignalField.dispose(): void</div></div>
+<div class="method"><div class="sig" style="overflow-wrap:anywhere;white-space:pre-wrap">SignalField.contains(x: number, z: number): boolean</div></div>
+<div class="method"><div class="sig" style="overflow-wrap:anywhere;white-space:pre-wrap">SignalField.sample(x: number, z: number, y?: number): number</div><p>Normalized raw strength, before palette and trajectory effects.</p></div>
+
+<h3>Examples</h3><pre><code class="language-ts">import { SignalField } from &#39;@a3d/a3d-components/wireless&#39;;
+const field = new SignalField({rooms:[[[0,0],[5,0],[5,4],[0,4]]],source:[1,1],walls:[],zones:[]});
+field.sample(2,2);
+field.dispose();</code></pre>
+</section>
+<section id="api-SignalCoverage"><h3>SignalCoverage</h3><p>可视组件 · 依赖 SignalField</p><span class="tag">import <code>@a3d/a3d-components/wireless</code></span>
+<span class="tag">extends <code>Group</code></span>
+<p class="desc">Floor-local layer. The host owns the field and advances time in seconds.</p>
+
+<h3>Constructor</h3><div class="sig">new SignalCoverage({ field, invalidate, sampleHeight, floorHeight, mode, duration, dynamic, particles, opacity, }: CoverageOptions): SignalCoverage</div>
+<h4>Parameters — <code>Controls</code></h4><table class="pt"><thead><tr><th>参数</th><th>类型</th><th>默认值</th><th>说明</th></tr></thead><tbody><tr><td>duration</td><td>number</td><td>1.6</td><td>扩散时长；s；0.5–6</td></tr>
+<tr><td>opacity</td><td>number</td><td>1</td><td>覆盖透明度；比例；0–1</td></tr></tbody></table>
+<p>本表是调节面板参数；完整构造参数见上方接口。未列出的可选参数不推断默认值。</p>
+<h4><code>CoverageOptions</code></h4><table class="pt"><thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead><tbody><tr><td>field</td><td><code>SignalField</code></td><td></td></tr><tr><td>invalidate?</td><td><code>() =&gt; void</code></td><td></td></tr><tr><td>mode?</td><td><code>&quot;gradient&quot; | &quot;step&quot;</code></td><td></td></tr><tr><td>duration?</td><td><code>number</code></td><td></td></tr><tr><td>dynamic?</td><td><code>boolean</code></td><td></td></tr><tr><td>particles?</td><td><code>boolean</code></td><td></td></tr><tr><td>opacity?</td><td><code>number</code></td><td></td></tr><tr><td>floorHeight?</td><td><code>number</code></td><td></td></tr><tr><td>sampleHeight?</td><td><code>number</code></td><td>Signal slice in local metres, independent of the rendered floor.</td></tr></tbody></table>
+<h3>Properties</h3><table class="pt"><thead><tr><th>属性</th><th>类型</th><th>说明</th></tr></thead><tbody><tr><td>needsFrame</td><td><code>boolean</code></td><td></td></tr><tr><td>progress</td><td><code>number</code></td><td></td></tr></tbody></table>
+<h3>Methods</h3><div class="method"><div class="sig" style="overflow-wrap:anywhere;white-space:pre-wrap">SignalCoverage.setOptions(patch: Partial&lt;CoverageStyle&gt;): void</div><p>Update the display only. Loss and radius belong to the field.</p></div>
+<div class="method"><div class="sig" style="overflow-wrap:anywhere;white-space:pre-wrap">SignalCoverage.play(): void</div></div>
+<div class="method"><div class="sig" style="overflow-wrap:anywhere;white-space:pre-wrap">SignalCoverage.pause(): void</div></div>
+<div class="method"><div class="sig" style="overflow-wrap:anywhere;white-space:pre-wrap">SignalCoverage.replay(): void</div></div>
+<div class="method"><div class="sig" style="overflow-wrap:anywhere;white-space:pre-wrap">SignalCoverage.tick(dt: number): boolean</div></div>
+<div class="method"><div class="sig" style="overflow-wrap:anywhere;white-space:pre-wrap">SignalCoverage.dispose(): void</div></div>
+
+<h3>Examples</h3><pre><code class="language-ts">import { SignalField, SignalCoverage } from &#39;@a3d/a3d-components/wireless&#39;;
+const field = new SignalField({rooms:[[[0,0],[5,0],[5,4],[0,4]]],source:[1,1],walls:[],zones:[]});
+const layer = new SignalCoverage({field}); layer.tick(0.5); layer.dispose();
+field.dispose();</code></pre>
+</section>
+<section id="api-SignalPropagation"><h3>SignalPropagation</h3><p>可视组件 · 依赖 SignalField</p><span class="tag">import <code>@a3d/a3d-components/wireless</code></span>
+<span class="tag">extends <code>T.Group</code></span>
+<p class="desc">Pulse particles driven by the host clock. Does not own walls or field.</p>
+
+<h3>Constructor</h3><div class="sig">new SignalPropagation({ field, invalidate, height, speed, period, density, size, }: PropagationOptions): SignalPropagation</div>
+<h4>Parameters — <code>Controls</code></h4><table class="pt"><thead><tr><th>参数</th><th>类型</th><th>默认值</th><th>说明</th></tr></thead><tbody><tr><td>speed</td><td>number</td><td>1.12</td><td>波速；m/s；0.5–3</td></tr>
+<tr><td>period</td><td>number</td><td>1.52</td><td>周期；s；0.5–3</td></tr>
+<tr><td>height</td><td>number</td><td>1</td><td>传播高度；m；0.1–2</td></tr>
+<tr><td>density</td><td>number</td><td>300</td><td>每环粒子；个；60–600</td></tr>
+<tr><td>size</td><td>number</td><td>0.022</td><td>粒径；m；0.01–0.08</td></tr></tbody></table>
+<p>本表是调节面板参数；完整构造参数见上方接口。未列出的可选参数不推断默认值。</p>
+<h4><code>PropagationOptions</code></h4><table class="pt"><thead><tr><th>字段</th><th>类型</th><th>说明</th></tr></thead><tbody><tr><td>field</td><td><code>SignalField</code></td><td></td></tr><tr><td>invalidate?</td><td><code>() =&gt; void</code></td><td></td></tr><tr><td>height?</td><td><code>number</code></td><td></td></tr><tr><td>speed?</td><td><code>number</code></td><td></td></tr><tr><td>period?</td><td><code>number</code></td><td></td></tr><tr><td>density?</td><td><code>number</code></td><td></td></tr><tr><td>size?</td><td><code>number</code></td><td></td></tr></tbody></table>
+<h3>Properties</h3><table class="pt"><thead><tr><th>属性</th><th>类型</th><th>说明</th></tr></thead><tbody><tr><td>needsFrame</td><td><code>boolean</code></td><td></td></tr></tbody></table>
+<h3>Methods</h3><div class="method"><div class="sig" style="overflow-wrap:anywhere;white-space:pre-wrap">SignalPropagation.bindWalls(…)</div><details><summary>完整签名</summary><pre style="white-space:pre-wrap;overflow-wrap:anywhere">bindWalls(meshes: readonly Mesh&lt;BufferGeometry&lt;NormalBufferAttributes, BufferGeometryEventMap&gt;, Material&lt;MaterialEventMap&gt; | Material&lt;...&gt;[], Object3DEventMap&gt;[]): void</pre></details><p>Depth-only proxies borrow the supplied wall geometry. Pass [] to unbind.</p></div>
+<div class="method"><div class="sig" style="overflow-wrap:anywhere;white-space:pre-wrap">SignalPropagation.setOptions(patch: Partial&lt;PropagationStyle&gt;): void</div></div>
+<div class="method"><div class="sig" style="overflow-wrap:anywhere;white-space:pre-wrap">SignalPropagation.setViewport(heightPx: number): void</div></div>
+<div class="method"><div class="sig" style="overflow-wrap:anywhere;white-space:pre-wrap">SignalPropagation.play(): void</div></div>
+<div class="method"><div class="sig" style="overflow-wrap:anywhere;white-space:pre-wrap">SignalPropagation.pause(): void</div></div>
+<div class="method"><div class="sig" style="overflow-wrap:anywhere;white-space:pre-wrap">SignalPropagation.replay(seconds?: number): void</div></div>
+<div class="method"><div class="sig" style="overflow-wrap:anywhere;white-space:pre-wrap">SignalPropagation.tick(dt: number): boolean</div></div>
+<div class="method"><div class="sig" style="overflow-wrap:anywhere;white-space:pre-wrap">SignalPropagation.dispose(): void</div></div>
+
+<h3>Examples</h3><pre><code class="language-ts">import { SignalField, SignalPropagation } from &#39;@a3d/a3d-components/wireless&#39;;
+const field = new SignalField({rooms:[[[0,0],[5,0],[5,4],[0,4]]],source:[1,1],walls:[],zones:[]});
+const wave = new SignalPropagation({field}); wave.tick(0.5); wave.dispose();
+field.dispose();</code></pre>
+</section></div>

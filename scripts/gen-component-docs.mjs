@@ -20,7 +20,7 @@
  */
 /* eslint-disable no-console -- CLI 构建脚本，console 是唯一进度输出手段 */
 
-import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -191,6 +191,42 @@ const parseComponent = (dir) => {
   };
 };
 
+// Explicit structured pages keep data dependencies out of the visual index.
+function appendObjects(dir, out) {
+  const root = join(docsComponentsDir, dir);
+  const { version, id, objects } = JSON.parse(readFileSync(join(root, 'objects.json'), 'utf8'));
+  if (version !== 1 || id !== dir || !Array.isArray(objects) || !objects.length) {
+    throw Error('Invalid structured API: ' + dir);
+  }
+  const lookup = new Map(objects.map(obj => [obj.name, obj]));
+  if (lookup.size !== objects.length) throw Error('Duplicate API name: ' + dir);
+  const referenced = new Set();
+  for (const obj of objects) {
+    if (typeof obj.name !== 'string' || !/^[$A-Z_a-z][$\w]*$/.test(obj.name) || !['visual', 'dependency'].includes(obj.role)
+        || !Array.isArray(obj.dependsOn) || !Array.isArray(obj.methods) || !obj.importPath
+        || !Array.isArray(obj.options) || !Array.isArray(obj.examples) || !Array.isArray(obj.properties)
+        || !Array.isArray(obj.dataTypes) || !Object.hasOwn(obj, 'constructor') || obj.importPath !== objects[0].importPath) {
+      throw Error('Invalid API object: ' + dir);
+    }
+    if (obj.role !== 'visual') continue;
+    const support = [];
+    const active = new Set();
+    function attach(name) {
+      const dependency = lookup.get(name);
+      if (dependency?.role !== 'dependency' || active.has(name)) throw Error('Invalid dependency: ' + name);
+      if (support.includes(dependency)) return;
+      active.add(name);
+      support.push(dependency);
+      referenced.add(name);
+      dependency.dependsOn.forEach(attach);
+      active.delete(name);
+    }
+    obj.dependsOn.forEach(attach);
+    out.push({ ...obj, support });
+  }
+  if (objects.some(o => o.role === 'dependency' && !referenced.has(o.name))) throw Error('Unused dependency: ' + dir);
+}
+
 // ── 主流程 ──
 
 const main = () => {
@@ -200,6 +236,12 @@ const main = () => {
     .map((d) => d.name)
     .sort();
   for (const dir of dirs) {
+    const page = join(docsComponentsDir, dir, 'index.html');
+    const marked = existsSync(page) && readFileSync(page, 'utf8').startsWith('<!-- intake-objects:v1 -->');
+    if (marked) {
+      appendObjects(dir, out);
+      continue;
+    }
     try {
       const doc = parseComponent(dir);
       if (doc) {
@@ -209,6 +251,11 @@ const main = () => {
       }
     } catch (e) {
       console.error(`[gen] ${dir} 解析失败:`, e.message);
+    }
+  }
+  for (const item of out.filter(o => o.role === 'visual')) {
+    if (out.some(other => other !== item && other.name === item.name && other.importPath === item.importPath)) {
+      throw Error('Duplicate catalog entry: ' + item.name);
     }
   }
   out.sort((a, b) => a.name.localeCompare(b.name));

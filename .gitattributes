@@ -28,3 +28,10 @@
 /docs/components/BuildingTint/index.html text eol=lf
 /docs/components/BuildingTint/demo.ts text eol=lf
 /src/map/restored-map-suite/heat-field/records.ts text eol=crlf
+
+# Keep intake-owned bytes stable across platforms.
+/src/wireless/** text eol=lf
+/docs/components/indoor-signal/** text eol=lf
+/docs/components/indoor-signal/component-package.json text eol=crlf
+/docs/components/indoor-signal/design.md text eol=crlf
+/docs/components/indoor-signal/preset.json text eol=crlf

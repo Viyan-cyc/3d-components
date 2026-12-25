@@ -18,6 +18,7 @@ export default defineConfig({
       entry: {
         index: resolve(__dirname, 'src/index.ts'),
         labels: resolve(__dirname, 'src/labels/index.ts'),
+        wireless: resolve(__dirname, 'src/wireless/index.ts'),
         map: resolve(__dirname, 'src/map/index.ts'),
         architecture: resolve(__dirname, 'src/architecture/index.ts'),
         core: resolve(__dirname, 'src/core/index.ts'),

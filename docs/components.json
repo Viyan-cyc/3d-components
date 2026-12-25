@@ -2459,6 +2459,535 @@
     ]
   },
   {
+    "name": "SignalCoverage",
+    "role": "visual",
+    "kind": "class",
+    "dependsOn": [
+      "SignalField"
+    ],
+    "importPath": "@a3d/a3d-components/wireless",
+    "summary": "Floor-local layer. The host owns the field and advances time in seconds.",
+    "extends": "Group",
+    "constructor": "new SignalCoverage({ field, invalidate, sampleHeight, floorHeight, mode, duration, dynamic, particles, opacity, }: CoverageOptions): SignalCoverage",
+    "options": [
+      {
+        "name": "duration",
+        "type": "number",
+        "default": "1.6",
+        "description": "扩散时长 s"
+      },
+      {
+        "name": "opacity",
+        "type": "number",
+        "default": "1",
+        "description": "覆盖透明度 比例"
+      }
+    ],
+    "dataTypes": [
+      {
+        "name": "CoverageOptions",
+        "fields": [
+          {
+            "name": "field",
+            "type": "SignalField",
+            "description": ""
+          },
+          {
+            "name": "invalidate?",
+            "type": "() => void",
+            "description": ""
+          },
+          {
+            "name": "mode?",
+            "type": "\"gradient\" | \"step\"",
+            "description": ""
+          },
+          {
+            "name": "duration?",
+            "type": "number",
+            "description": ""
+          },
+          {
+            "name": "dynamic?",
+            "type": "boolean",
+            "description": ""
+          },
+          {
+            "name": "particles?",
+            "type": "boolean",
+            "description": ""
+          },
+          {
+            "name": "opacity?",
+            "type": "number",
+            "description": ""
+          },
+          {
+            "name": "floorHeight?",
+            "type": "number",
+            "description": ""
+          },
+          {
+            "name": "sampleHeight?",
+            "type": "number",
+            "description": "Signal slice in local metres, independent of the rendered floor."
+          }
+        ]
+      }
+    ],
+    "properties": [
+      {
+        "name": "needsFrame",
+        "type": "boolean",
+        "description": ""
+      },
+      {
+        "name": "progress",
+        "type": "number",
+        "description": ""
+      }
+    ],
+    "methods": [
+      {
+        "signature": "setOptions(patch: Partial<CoverageStyle>): void",
+        "description": "Update the display only. Loss and radius belong to the field."
+      },
+      {
+        "signature": "play(): void",
+        "description": ""
+      },
+      {
+        "signature": "pause(): void",
+        "description": ""
+      },
+      {
+        "signature": "replay(): void",
+        "description": ""
+      },
+      {
+        "signature": "tick(dt: number): boolean",
+        "description": ""
+      },
+      {
+        "signature": "dispose(): void",
+        "description": ""
+      }
+    ],
+    "examples": [
+      "import { SignalField, SignalCoverage } from '@a3d/a3d-components/wireless';\nconst field = new SignalField({rooms:[[[0,0],[5,0],[5,4],[0,4]]],source:[1,1],walls:[],zones:[]});\nconst layer = new SignalCoverage({field}); layer.tick(0.5); layer.dispose();\nfield.dispose();"
+    ],
+    "remarks": [],
+    "support": [
+      {
+        "name": "SignalField",
+        "role": "dependency",
+        "kind": "class",
+        "dependsOn": [],
+        "importPath": "@a3d/a3d-components/wireless",
+        "summary": "Host-owned, single source strength model. Distances and wall gap offsets in metres.",
+        "extends": "",
+        "constructor": "new SignalField(data: SignalData, options?: Partial<FieldOptions>): SignalField",
+        "options": [
+          {
+            "name": "range",
+            "type": "number",
+            "default": "6",
+            "description": "覆盖半径 m"
+          },
+          {
+            "name": "loss",
+            "type": "number",
+            "default": "0.51",
+            "description": "单墙损耗 比例"
+          }
+        ],
+        "dataTypes": [
+          {
+            "name": "SignalData",
+            "fields": [
+              {
+                "name": "rooms",
+                "type": "P[][]",
+                "description": ""
+              },
+              {
+                "name": "walls",
+                "type": "Barrier[]",
+                "description": ""
+              },
+              {
+                "name": "zones",
+                "type": "Zone[]",
+                "description": ""
+              },
+              {
+                "name": "source",
+                "type": "P",
+                "description": ""
+              }
+            ]
+          },
+          {
+            "name": "Partial<FieldOptions>",
+            "fields": [
+              {
+                "name": "range?",
+                "type": "number",
+                "description": ""
+              },
+              {
+                "name": "loss?",
+                "type": "number",
+                "description": ""
+              }
+            ]
+          }
+        ],
+        "properties": [
+          {
+            "name": "revision",
+            "type": "number",
+            "description": ""
+          },
+          {
+            "name": "rooms",
+            "type": "P[][]",
+            "description": ""
+          },
+          {
+            "name": "source",
+            "type": "P",
+            "description": ""
+          },
+          {
+            "name": "walls",
+            "type": "Barrier[]",
+            "description": ""
+          },
+          {
+            "name": "zones",
+            "type": "Zone[]",
+            "description": ""
+          },
+          {
+            "name": "range",
+            "type": "number",
+            "description": ""
+          },
+          {
+            "name": "loss",
+            "type": "number",
+            "description": ""
+          }
+        ],
+        "methods": [
+          {
+            "signature": "setData(data: SignalData): void",
+            "description": "Validate a complete replacement before publishing its revision."
+          },
+          {
+            "signature": "setSource(source: P): void",
+            "description": ""
+          },
+          {
+            "signature": "setOptions(patch: Partial<FieldOptions>): void",
+            "description": ""
+          },
+          {
+            "signature": "subscribe(fn: () => void): () => void",
+            "description": ""
+          },
+          {
+            "signature": "dispose(): void",
+            "description": ""
+          },
+          {
+            "signature": "contains(x: number, z: number): boolean",
+            "description": ""
+          },
+          {
+            "signature": "sample(x: number, z: number, y?: number): number",
+            "description": "Normalized raw strength, before palette and trajectory effects."
+          }
+        ],
+        "examples": [
+          "import { SignalField } from '@a3d/a3d-components/wireless';\nconst field = new SignalField({rooms:[[[0,0],[5,0],[5,4],[0,4]]],source:[1,1],walls:[],zones:[]});\nfield.sample(2,2);\nfield.dispose();"
+        ],
+        "remarks": []
+      }
+    ]
+  },
+  {
+    "name": "SignalPropagation",
+    "role": "visual",
+    "kind": "class",
+    "dependsOn": [
+      "SignalField"
+    ],
+    "importPath": "@a3d/a3d-components/wireless",
+    "summary": "Pulse particles driven by the host clock. Does not own walls or field.",
+    "extends": "T.Group",
+    "constructor": "new SignalPropagation({ field, invalidate, height, speed, period, density, size, }: PropagationOptions): SignalPropagation",
+    "options": [
+      {
+        "name": "speed",
+        "type": "number",
+        "default": "1.12",
+        "description": "波速 m/s"
+      },
+      {
+        "name": "period",
+        "type": "number",
+        "default": "1.52",
+        "description": "周期 s"
+      },
+      {
+        "name": "density",
+        "type": "number",
+        "default": "300",
+        "description": "每环粒子 个"
+      },
+      {
+        "name": "size",
+        "type": "number",
+        "default": "0.022",
+        "description": "粒径 m"
+      },
+      {
+        "name": "height",
+        "type": "number",
+        "default": "1",
+        "description": "传播高度 m"
+      }
+    ],
+    "dataTypes": [
+      {
+        "name": "PropagationOptions",
+        "fields": [
+          {
+            "name": "field",
+            "type": "SignalField",
+            "description": ""
+          },
+          {
+            "name": "invalidate?",
+            "type": "() => void",
+            "description": ""
+          },
+          {
+            "name": "height?",
+            "type": "number",
+            "description": ""
+          },
+          {
+            "name": "speed?",
+            "type": "number",
+            "description": ""
+          },
+          {
+            "name": "period?",
+            "type": "number",
+            "description": ""
+          },
+          {
+            "name": "density?",
+            "type": "number",
+            "description": ""
+          },
+          {
+            "name": "size?",
+            "type": "number",
+            "description": ""
+          }
+        ]
+      }
+    ],
+    "properties": [
+      {
+        "name": "needsFrame",
+        "type": "boolean",
+        "description": ""
+      }
+    ],
+    "methods": [
+      {
+        "signature": "bindWalls(meshes: readonly Mesh<BufferGeometry<NormalBufferAttributes, BufferGeometryEventMap>, Material<MaterialEventMap> | Material<...>[], Object3DEventMap>[]): void",
+        "description": "Depth-only proxies borrow the supplied wall geometry. Pass [] to unbind."
+      },
+      {
+        "signature": "setOptions(patch: Partial<PropagationStyle>): void",
+        "description": ""
+      },
+      {
+        "signature": "setViewport(heightPx: number): void",
+        "description": ""
+      },
+      {
+        "signature": "play(): void",
+        "description": ""
+      },
+      {
+        "signature": "pause(): void",
+        "description": ""
+      },
+      {
+        "signature": "replay(seconds?: number): void",
+        "description": ""
+      },
+      {
+        "signature": "tick(dt: number): boolean",
+        "description": ""
+      },
+      {
+        "signature": "dispose(): void",
+        "description": ""
+      }
+    ],
+    "examples": [
+      "import { SignalField, SignalPropagation } from '@a3d/a3d-components/wireless';\nconst field = new SignalField({rooms:[[[0,0],[5,0],[5,4],[0,4]]],source:[1,1],walls:[],zones:[]});\nconst wave = new SignalPropagation({field}); wave.tick(0.5); wave.dispose();\nfield.dispose();"
+    ],
+    "remarks": [],
+    "support": [
+      {
+        "name": "SignalField",
+        "role": "dependency",
+        "kind": "class",
+        "dependsOn": [],
+        "importPath": "@a3d/a3d-components/wireless",
+        "summary": "Host-owned, single source strength model. Distances and wall gap offsets in metres.",
+        "extends": "",
+        "constructor": "new SignalField(data: SignalData, options?: Partial<FieldOptions>): SignalField",
+        "options": [
+          {
+            "name": "range",
+            "type": "number",
+            "default": "6",
+            "description": "覆盖半径 m"
+          },
+          {
+            "name": "loss",
+            "type": "number",
+            "default": "0.51",
+            "description": "单墙损耗 比例"
+          }
+        ],
+        "dataTypes": [
+          {
+            "name": "SignalData",
+            "fields": [
+              {
+                "name": "rooms",
+                "type": "P[][]",
+                "description": ""
+              },
+              {
+                "name": "walls",
+                "type": "Barrier[]",
+                "description": ""
+              },
+              {
+                "name": "zones",
+                "type": "Zone[]",
+                "description": ""
+              },
+              {
+                "name": "source",
+                "type": "P",
+                "description": ""
+              }
+            ]
+          },
+          {
+            "name": "Partial<FieldOptions>",
+            "fields": [
+              {
+                "name": "range?",
+                "type": "number",
+                "description": ""
+              },
+              {
+                "name": "loss?",
+                "type": "number",
+                "description": ""
+              }
+            ]
+          }
+        ],
+        "properties": [
+          {
+            "name": "revision",
+            "type": "number",
+            "description": ""
+          },
+          {
+            "name": "rooms",
+            "type": "P[][]",
+            "description": ""
+          },
+          {
+            "name": "source",
+            "type": "P",
+            "description": ""
+          },
+          {
+            "name": "walls",
+            "type": "Barrier[]",
+            "description": ""
+          },
+          {
+            "name": "zones",
+            "type": "Zone[]",
+            "description": ""
+          },
+          {
+            "name": "range",
+            "type": "number",
+            "description": ""
+          },
+          {
+            "name": "loss",
+            "type": "number",
+            "description": ""
+          }
+        ],
+        "methods": [
+          {
+            "signature": "setData(data: SignalData): void",
+            "description": "Validate a complete replacement before publishing its revision."
+          },
+          {
+            "signature": "setSource(source: P): void",
+            "description": ""
+          },
+          {
+            "signature": "setOptions(patch: Partial<FieldOptions>): void",
+            "description": ""
+          },
+          {
+            "signature": "subscribe(fn: () => void): () => void",
+            "description": ""
+          },
+          {
+            "signature": "dispose(): void",
+            "description": ""
+          },
+          {
+            "signature": "contains(x: number, z: number): boolean",
+            "description": ""
+          },
+          {
+            "signature": "sample(x: number, z: number, y?: number): number",
+            "description": "Normalized raw strength, before palette and trajectory effects."
+          }
+        ],
+        "examples": [
+          "import { SignalField } from '@a3d/a3d-components/wireless';\nconst field = new SignalField({rooms:[[[0,0],[5,0],[5,4],[0,4]]],source:[1,1],walls:[],zones:[]});\nfield.sample(2,2);\nfield.dispose();"
+        ],
+        "remarks": []
+      }
+    ]
+  },
+  {
     "name": "Sky",
     "summary": "天空穹顶。基于内翻球体（BackSide）+ 着色器实现，通过从地平线到天顶的幂次渐变模拟天空大气效果。球体始终从内部可见，相机应位于球体内部。天顶与地平线颜色可独立配置，渐变指数与偏移量可灵活调整渐变曲线。",
     "importPath": "@a3d/a3d-components/core",
