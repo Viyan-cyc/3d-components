@@ -5,18 +5,33 @@ import { Wall } from '../core/Wall';
 import {
   prepareWallPaths, points, type PlanData, type XY,
 } from './walls';
+import { bakeLighting, projectLighting } from './lighting';
 import { furnish } from './furniture';
 export * from './walls';
 const palette: Record<string, number> = {
-  wall: 0xfffaf1,
-  fabric: 0xdfd9ce,
-  wood: 0xb7926a,
-  metal: 0x706c63,
-  rug: 0x92a8a1,
+  wall: 0xfaf9f6,
+  fabric: 0xddd8cf,
+  wood: 0xc8ad8c,
+  metal: 0x655f59,
+  rug: 0x93a6a2,
+  frame: 0x908f88,
+  sill: 0xedeae4,
+  door: 0xe3d7c6,
+  glass: 0x96b9c0,
   lamp: 0xffdc91,
 };
+const finishes: Record<string, T.MeshStandardMaterialParameters> = {
+  frame: { metalness: 0.24, roughness: 0.45 },
+  metal: { metalness: 0.62, roughness: 0.32 },
+  glass: {
+    roughness: 0.18, transparent: true, opacity: 0.43, depthWrite: false,
+  },
+  door: { roughness: 0.58 },
+  wood: { roughness: 0.64 },
+  fabric: { roughness: 0.98 },
+};
 const mat = (role: string, c: number) =>
-  new T.MeshStandardMaterial({ color: palette[role] ?? c, roughness: 0.84 });
+  new T.MeshStandardMaterial({ color: palette[role] ?? c, roughness: 0.84, ...finishes[role] });
 const block = (
   parent: T.Group,
   role: string,
@@ -33,7 +48,55 @@ const block = (
   parent.add(obj);
   return obj;
 };
+// Batch only inside each logical layer. Identical glazing without depth writes
+// can share one draw in the window layer. Keep overlapping rails and doors separate.
+const batchFixtures = (root: T.Group, windows = false) => {
+  type Part = T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>;
+  const buckets = new Map<string, Part[]>();
+  root.updateMatrixWorld(true);
+  const groups = root.children.filter((child) => child instanceof T.Group);
+  for (const group of groups) {
+    group.traverse((child) => {
+      if (child instanceof T.Mesh && !child.material.map
+        && (!child.material.transparent || (windows && !child.material.depthWrite))) {
+        const { color, metalness, roughness } = child.material;
+        const key = [color.getHex(), metalness, roughness, child.material.opacity, child.material.transparent].join('/');
+        const bucket = buckets.get(key) ?? [];
+        bucket.push(child);
+        buckets.set(key, bucket);
+      }
+    });
+  }
+  for (const parts of buckets.values()) {
+    if (parts.length > 1) {
+      const geometries = parts.map((part) => {
+        const geo = part.geometry.index ? part.geometry.toNonIndexed() : part.geometry.clone();
+        return geo.applyMatrix4(part.matrixWorld);
+      });
+      const merged = mergeGeometries(geometries, false);
+      geometries.forEach((g) => g.dispose());
+      if (merged) {
+        root.add(new T.Mesh(merged, parts[0].material));
+        for (const part of parts) {
+          part.removeFromParent();
+          part.geometry.dispose();
+          if (part.material !== parts[0].material) {
+            part.material.dispose();
+          }
+        }
+      }
+    }
+  }
+  for (const group of groups) {
+    if (!group.getObjectByProperty('isMesh', true)) {
+      group.removeFromParent();
+    }
+  }
+};
+
 type Portal = import('./walls').Opening & { wall: string; ends: [XY, XY] };
+export type FloorLayer = 'walls' | 'floor' | 'doors' | 'windows' | 'furniture' | 'outdoor';
+
 export class FloorPlan extends T.Group {
   readonly walls: PlanData['walls'];
   readonly rooms: PlanData['rooms'];
@@ -42,17 +105,22 @@ export class FloorPlan extends T.Group {
   readonly furniture: PlanData['furniture'];
   readonly bounds: T.Box3;
   readonly ranges: { ids: string[]; first: number; count: number }[] = [];
+  readonly partsByLayer = new Map<FloorLayer, T.Group>();
+  private readonly layered: boolean;
   constructor({
+    layered = false,
     data,
     furniture = true,
     wallHeight = 1.32,
   }: {
+    layered?: boolean;
     data: PlanData;
     furniture?: boolean;
     style?: 'white-model';
     wallHeight?: number;
   }) {
     super();
+    this.layered = layered;
     this.walls = data.walls;
     this.rooms = data.rooms;
     this.furniture = data.furniture;
@@ -68,12 +136,32 @@ export class FloorPlan extends T.Group {
     if (furniture) {
       this.addFurniture(data);
     }
+    if (layered) {
+      this.partsByLayer.forEach((group, key) => batchFixtures(group, key === 'windows'));
+    } else {
+      batchFixtures(this);
+    }
     this.traverse((o) => {
       if (o instanceof T.Mesh) {
         o.castShadow = true;
         o.receiveShadow = true;
       }
     });
+  }
+
+  private addPart(layer: FloorLayer, part: T.Object3D) {
+    if (!this.layered) {
+      this.add(part);
+      return;
+    }
+    let group = this.partsByLayer.get(layer);
+    if (!group) {
+      group = new T.Group();
+      group.name = `layer-${ layer}`;
+      this.partsByLayer.set(layer, group);
+      this.add(group);
+    }
+    group.add(part);
   }
 
   private addWalls(data: PlanData, guards: Set<string>, wallHeight: number) {
@@ -121,7 +209,7 @@ export class FloorPlan extends T.Group {
     const shell = new T.Mesh(merged, material);
     shell.name = 'walls';
     shell.userData.ranges = this.ranges;
-    this.add(shell);
+    this.addPart('walls', shell);
     return new T.Box3().setFromObject(shell);
   }
 
@@ -140,22 +228,22 @@ export class FloorPlan extends T.Group {
         new T.Shape(outline.map(([x, z]) => new T.Vector2(x / 1000, -z / 1000))),
         { depth: 0.18, bevelEnabled: false },
       ),
-      mat('floor', 0xe9dfce),
+      mat('floor', 0xdad4c9),
     );
     slab.rotation.x = -Math.PI / 2;
     slab.position.y = -0.181;
-    this.add(slab);
+    this.addPart('floor', slab);
     for (const surface of data.surfaces || []) {
       const shape = new T.Shape(surface.outline.map(([x, z]) => new T.Vector2(x / 1000, -z / 1000)));
       const material = mat(
         'outdoor',
-        { grass: 0x87a569, deck: 0xd2ab80, paving: 0xc5beb0 }[surface.mat],
+        { grass: 0xa7b692, deck: 0xc7b295, paving: 0xc2c3bf }[surface.mat],
       );
       if (surface.mat !== 'grass') {
         const texels = new Uint8Array(64 * 64 * 4);
         for (let i = 0; i < 4096; i++) {
           const seam = i % 64 === 0 || (surface.mat === 'paving' && i < 64);
-          const v = seam ? 184 : 255;
+          const v = seam ? 212 : 255;
           texels.set([v, v, v, 255], i * 4);
         }
         const map = new T.DataTexture(texels, 64, 64);
@@ -172,7 +260,7 @@ export class FloorPlan extends T.Group {
       patch.name = surface.mat;
       patch.rotation.x = -Math.PI / 2;
       patch.position.y = 0.002;
-      this.add(patch);
+      this.addPart('outdoor', patch);
     }
   }
 
@@ -188,18 +276,16 @@ export class FloorPlan extends T.Group {
         const length = Math.hypot(u - x, v - z) / 1000;
         g.position.set((x + u) / 2000, 0, (z + v) / 2000);
         g.rotation.y = -Math.atan2(v - z, u - x);
-        this.add(g);
+        this.addPart('outdoor', g);
         block(g, 'wood', 0, [length + 0.01, 0.055, 0.09], [0, 1, 0]);
         block(g, 'wall', 0, [length + 0.01, 0.15, 0.12], [0, 0.075, 0]);
-        const panel = block(
+        block(
           g,
           'glass',
           0x92cacf,
           [length, 0.86, 0.02],
           [0, 0.56, 0],
         );
-        panel.material.transparent = true;
-        panel.material.opacity = 0.38;
         if ((i - 1) % 5 === 0) {
           block(g, 'metal', 0, [0.04, 1, 0.04], [-length / 2, 0.5, 0]);
         }
@@ -212,7 +298,7 @@ export class FloorPlan extends T.Group {
     const g = new T.Group();
     g.position.set((x + u) / 2000, 0, (z + v) / 2000);
     g.rotation.y = -Math.atan2(v - z, u - x);
-    this.add(g);
+    this.addPart(o.type === 'window' ? 'windows' : 'doors', g);
     const w = Math.hypot(x - u, z - v) / 1000;
     const win = o.type === 'window';
     const y = win ? (o.sill ?? 780) / 1000 : 0;
@@ -223,7 +309,7 @@ export class FloorPlan extends T.Group {
     for (const sign of [-1, 1]) {
       block(
         g,
-        'wood',
+        'frame',
         0,
         [0.042, h, 0.12],
         [(sign * (w - 0.042)) / 2, y + h / 2, 0],
@@ -237,7 +323,7 @@ export class FloorPlan extends T.Group {
       g.add(pivot);
       block(
         pivot,
-        'wood',
+        'door',
         0,
         [w - 0.08, h, 0.045],
         [(sign * (w - 0.08)) / 2, h / 2, 0],
@@ -251,24 +337,26 @@ export class FloorPlan extends T.Group {
       );
     } else if (win || o.sliding) {
       for (const dy of [0, h]) {
-        block(g, 'wood', 0, [w, 0.036, 0.16], [0, y + dy, 0]);
+        const sill = win && dy === 0 && y > 0;
+        block(
+          g, sill ? 'sill' : 'frame', 0,
+          sill ? [w + 0.065, 0.055, 0.31] : [w, 0.036, 0.16], [0, y + dy, 0],
+        );
       }
       const offset = o.sliding || o.style === 'slideWindow';
       for (const dx of offset ? [-0.024, 0.024] : [0]) {
-        block(g, 'wood', 0, [0.026, h, 0.06], [dx, y + h / 2, 0]);
+        block(g, 'frame', 0, [0.026, h, 0.06], [dx, y + h / 2, 0]);
       }
       if (offset) {
         block(g, 'metal', 0, [w, 0.015, 0.035], [0, y + 0.023, 0.05]);
       }
-      const glass = block(
+      block(
         g,
         'glass',
         0x92cacf,
         [w, h, 0.018],
         [0, y + h / 2, 0],
       );
-      glass.material.transparent = true;
-      glass.material.opacity = 0.38;
     }
   }
 
@@ -350,11 +438,39 @@ export class FloorPlan extends T.Group {
           );
         }
       }
-      this.add(g);
+      this.addPart('furniture', g);
+    }
+  }
+
+  private lighting?: T.CanvasTexture;
+
+  setNight(enabled: boolean, roots: T.Object3D[] = [this]) {
+    if (!this.lighting && enabled) {
+      this.lighting = bakeLighting(this);
+    }
+    const map = this.lighting;
+    if (!map) {
+      return;
+    }
+    for (const root of roots) {
+      if (enabled) {
+        projectLighting(root, this.bounds, map);
+      }
+      root.traverse((obj) => {
+        if (obj instanceof T.Mesh && obj.material.lightMap === map) {
+          obj.material.lightMapIntensity = enabled ? 3.3 : 0;
+          if (obj.material.transparent) {
+            obj.material.emissive.setHex(enabled ? 0xff9d46 : 0);
+            obj.material.emissiveIntensity = enabled ? 0.85 : 0;
+          }
+        }
+      });
     }
   }
 
   dispose() {
+    this.lighting?.dispose();
+    this.lighting = undefined;
     this.traverse((o) => {
       if (o instanceof T.Mesh) {
         o.geometry.dispose();

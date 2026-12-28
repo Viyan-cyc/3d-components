@@ -124,6 +124,20 @@ for (const [name, walls, n] of checks) {
   assert(released);
   console.info('PASS', name);
 }
+// Repeated static furniture shares draw calls without losing its placement.
+const chairs = make([[[0, 0], [6000, 0]]]);
+chairs.furniture = [1000, 5000].map((x) => ({
+  model: 'chair', at: [x, 900], size: [500, 500], rot: 90,
+}));
+const furnished = new FloorPlan({ data: chairs });
+const fabric = furnished.children.find((obj) => obj.isMesh && !obj.name && obj.position.y === 0);
+assert(fabric);
+fabric.geometry.computeBoundingBox();
+assert(fabric.geometry.boundingBox.min.x < 1);
+assert(fabric.geometry.boundingBox.max.x > 5);
+assert.equal(furnished.furniture.length, 2);
+furnished.dispose();
+
 if (process.argv.includes('--bench')) {
   for (const count of [100, 500, 1000]) {
     for (const holes of [false, true]) {
@@ -159,3 +173,10 @@ if (process.argv.includes('--bench')) {
     }
   }
 }
+
+const split = new FloorPlan({ data: chairs, layered: true });
+assert.equal(split.partsByLayer.size, 3);
+assert.equal(split.getObjectByName('walls').isMesh, true);
+assert.equal(split.partsByLayer.get('furniture').children.length, 1);
+assert.equal(split.partsByLayer.get('walls').children[0].userData.ranges, split.ranges);
+split.dispose();
