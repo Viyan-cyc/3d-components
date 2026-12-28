@@ -139,6 +139,16 @@
         "types": "./dist/cjs/map.d.ts",
         "default": "./dist/cjs/map.cjs"
       }
+    },
+    "./floorplan": {
+      "import": {
+        "types": "./dist/es/floorplan.d.ts",
+        "default": "./dist/es/floorplan.js"
+      },
+      "require": {
+        "types": "./dist/cjs/floorplan.d.ts",
+        "default": "./dist/cjs/floorplan.cjs"
+      }
     }
   },
   "sideEffects": false,

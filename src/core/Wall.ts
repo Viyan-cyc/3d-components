@@ -86,6 +86,9 @@ export interface WallData {
   /** 墙体首尾是否闭合（闭合时形成环形墙体）。 @default false */
   close?: boolean;
 
+  /** Opt-in constant-width corners, adapted from d32cac1. */
+  miter?: boolean;
+
   /**
    * 墙面贴图的 UV 映射方式（参考 {@link Path} 的 `uvMode`）。
    *
@@ -246,17 +249,46 @@ const applyWallUV = (
     const qy = -posAttr.getZ(i);
     if (normalAttr && Math.abs(normalAttr.getY(i)) > 0.99) {
       uvAttr.setXY(i, qx, qy);
-      continue;
+    } else {
+      const bestArc = projectToWallArc(qx, qy, samples, segCount, { segLen, cum });
+      uvAttr.setXY(i, bestArc, posAttr.getY(i));
     }
-    const bestArc = projectToWallArc(qx, qy, samples, segCount, { segLen, cum });
-    uvAttr.setXY(i, bestArc, posAttr.getY(i));
   }
   uvAttr.needsUpdate = true;
 };
 
 // ===================== geometry builder helpers =====================
 
-/** Compute offset rails (left/right) along sample normals. */
+/** Intersect offset rails at corners for opt-in polygonal paths. */
+const miterRails = (samples: V2[], halfWidth: number, close: boolean) => {
+  const m = samples.length;
+  const left: V2[] = [];
+  const right: V2[] = [];
+  for (let i = 0; i < m; i++) {
+    // Intersect the two parallel offsets. A chord between neighbours
+    // biases the normal towards the longer run and tapers the shorter one.
+    const prev = samples[(i + m - 1) % m];
+    const curr = samples[i];
+    const next = samples[(i + 1) % m];
+    const incoming = curr.clone().sub(prev).normalize();
+    const outgoing = next.clone().sub(curr).normalize();
+    if (!close && i === 0) {
+      incoming.copy(outgoing);
+    }
+    if (!close && i === m - 1) {
+      outgoing.copy(incoming);
+    }
+    const bisector = incoming.add(outgoing);
+    const scale = Math.max(0.25, bisector.normalize().dot(outgoing));
+    const nx = -bisector.y / scale;
+    const ny = bisector.x / scale;
+    left.push(new THREE.Vector2(samples[i].x + nx * halfWidth, samples[i].y + ny * halfWidth));
+    right.push(new THREE.Vector2(samples[i].x - nx * halfWidth, samples[i].y - ny * halfWidth));
+  }
+  return { left, right };
+};
+
+/** Compute offset rails along sample normals. */
 const computeOffsetRails = (samples: V2[], halfWidth: number, close: boolean) => {
   const m = samples.length;
   const left: V2[] = [];
@@ -309,9 +341,7 @@ const buildOutlineShape = (left: V2[], right: V2[], shape: THREE.Shape): void =>
 const atlasBand = (width: number, height: number): number => width / (height + 2 * width);
 
 /** Split the cap strips at each rail sample so a closed wall has a single UV seam. */
-const buildAtlasGeometry = (
-  left: V2[], right: V2[], samples: V2[], data: WallData, close: boolean,
-): THREE.BufferGeometry => {
+const buildAtlasGeometry = (left: V2[], right: V2[], samples: V2[], data: WallData, close: boolean) => {
   const outerIsLeft = close && Math.abs(signedArea(left)) > Math.abs(signedArea(right));
   const outer = outerIsLeft ? left : right;
   const inner = outerIsLeft ? right : left;
@@ -349,10 +379,10 @@ const buildAtlasGeometry = (
   const segmentCount = close ? outer.length : outer.length - 1;
   for (let i = 0; i < segmentCount; i++) {
     const j = (i + 1) % outer.length;
-    const a = outer[i], b = outer[j], c = inner[j], d = inner[i];
-    const u0 = fraction(centerArc, i), u1 = fraction(centerArc, i + 1);
-    const o0 = outerU(i), o1 = outerU(i + 1);
-    const i0 = innerU(i), i1 = innerU(i + 1);
+    const a = outer[i]; const b = outer[j]; const c = inner[j]; const d = inner[i];
+    const u0 = fraction(centerArc, i); const u1 = fraction(centerArc, i + 1);
+    const o0 = outerU(i); const o1 = outerU(i + 1);
+    const i0 = innerU(i); const i1 = innerU(i + 1);
     addQuad([a, b, b, a], [0, 0, h, h], [o0, o1, o1, o0], [0.5 - outerV, 0.5 - outerV, 0.5 + outerV, 0.5 + outerV]);
     addQuad([d, d, c, c], [0, h, h, 0], [i0, i0, i1, i1], [0.5 - innerV, 0.5 + innerV, 0.5 + innerV, 0.5 - innerV]);
     addQuad([a, b, c, d], [h, h, h, h], [u0, u1, u1, u0], [1, 1, 1 - band, 1 - band]);
@@ -361,8 +391,10 @@ const buildAtlasGeometry = (
   if (!close) {
     const last = outer.length - 1;
     addQuad([outer[0], outer[0], inner[0], inner[0]], [0, h, h, 0], [0, 1, 1, 0], [1, 1, 1 - band, 1 - band]);
-    addQuad([outer[last], inner[last], inner[last], outer[last]], [0, 0, h, h],
-      [0, 0, 1, 1], [1, 1 - band, 1 - band, 1]);
+    addQuad(
+      [outer[last], inner[last], inner[last], outer[last]], [0, 0, h, h],
+      [0, 0, 1, 1], [1, 1 - band, 1 - band, 1],
+    );
   }
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
@@ -389,7 +421,7 @@ const buildBodyGeometry = (
     return null;
   }
 
-  const { left, right } = computeOffsetRails(samples, halfWidth, close);
+  const { left, right } = (data.miter ? miterRails : computeOffsetRails)(samples, halfWidth, close);
   if (data.uvMode === 'stretch') {
     return buildAtlasGeometry(left, right, samples, data, close);
   }
