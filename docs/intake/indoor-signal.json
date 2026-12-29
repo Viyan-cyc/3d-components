@@ -1,0 +1,84 @@
+{
+  "id": "indoor-signal",
+  "category": "wireless",
+  "names": [
+    "SignalField",
+    "SignalCoverage",
+    "SignalPropagation"
+  ],
+  "objects": {
+    "version": 1,
+    "hash": "5472ebcfc4c236541d2d13450a0d564ef62ebc58298494bcefe7440d8ccd303d",
+    "items": [
+      {
+        "name": "SignalField",
+        "role": "dependency",
+        "dependsOn": [],
+        "controls": [
+          "range",
+          "loss"
+        ],
+        "examples": [
+          "import { SignalField } from '@a3d/a3d-components/wireless';\nconst field = new SignalField({rooms:[[[0,0],[5,0],[5,4],[0,4]]],source:[1,1],walls:[],zones:[]});\nfield.sample(2,2);\nfield.dispose();"
+        ]
+      },
+      {
+        "name": "SignalCoverage",
+        "role": "visual",
+        "dependsOn": [
+          "SignalField"
+        ],
+        "controls": [
+          "duration",
+          "opacity"
+        ],
+        "examples": [
+          "import { SignalField, SignalCoverage } from '@a3d/a3d-components/wireless';\nconst field = new SignalField({rooms:[[[0,0],[5,0],[5,4],[0,4]]],source:[1,1],walls:[],zones:[]});\nconst layer = new SignalCoverage({field}); layer.tick(0.5); layer.dispose();\nfield.dispose();"
+        ]
+      },
+      {
+        "name": "SignalPropagation",
+        "role": "visual",
+        "dependsOn": [
+          "SignalField"
+        ],
+        "controls": [
+          "speed",
+          "period",
+          "density",
+          "size",
+          "height"
+        ],
+        "examples": [
+          "import { SignalField, SignalPropagation } from '@a3d/a3d-components/wireless';\nconst field = new SignalField({rooms:[[[0,0],[5,0],[5,4],[0,4]]],source:[1,1],walls:[],zones:[]});\nconst wave = new SignalPropagation({field}); wave.tick(0.5); wave.dispose();\nfield.dispose();"
+        ]
+      }
+    ]
+  },
+  "owned": {
+    "src/wireless/indoor-signal/coverage/bands.ts": "3eabc721c8fee7734e0c395a4f4a5ae695ef657ec67b15babef8c2dca33397ec",
+    "src/wireless/indoor-signal/coverage/field.ts": "721cd10d4b86d47394d4887e6d38e5e2f9a42fe67284c83c16c49e140b5f3c8a",
+    "src/wireless/indoor-signal/coverage/gradient.ts": "5f809a2e0f84a7a72780c3c54290b2c3e67d0c6af98d0ec5e73d6ad1203e8ab5",
+    "src/wireless/indoor-signal/coverage/index.ts": "9c471d14ee1e318520d535254b9bae57011a35c4a4c3988c73f41adb968c8733",
+    "src/wireless/indoor-signal/coverage/parameters.ts": "56c37f46db1e321c4524bead1e6c8a02beec33ea36f71c5b23f95a6aef58b53c",
+    "src/wireless/indoor-signal/coverage/raster.ts": "922f1a5c3b6111060909ea9badb16499c2614585cfaf4447aa8821c702cc4385",
+    "src/wireless/indoor-signal/coverage/reveal.ts": "cf7970117c29a924c96238bba0783b5e9b42c349dee79cb9a6afdc2133faf30e",
+    "src/wireless/indoor-signal/coverage/SignalCoverage.ts": "4b3bbdb71d75de0957ff485d31c1079fc780daed671855677e3ca5939e89f763",
+    "src/wireless/indoor-signal/field/geometry.ts": "25ba5c8c10276aeeb51b9e783e180aa40b214b60e9a4552abe55422c5d53ae31",
+    "src/wireless/indoor-signal/field/SignalField.ts": "eef9d08816041d58198a34ee85e7708c3421eb50f7c54747c596ad9f3c117265",
+    "src/wireless/indoor-signal/index.ts": "60ee726e5926a24e7040ffd2e07831118814467478bbe081737021cd648ae312",
+    "src/wireless/indoor-signal/parameters.ts": "b6aefde8faca082107ebaaf14daa870bfdadc106726558ef183a82f498d45569",
+    "src/wireless/indoor-signal/propagation/occlusion.ts": "a05227da1438ae915a101fbf5d65c734037311e8cc5ccdd02dc0d73b8a6103ee",
+    "src/wireless/indoor-signal/propagation/radial.ts": "efce2e74b9b8aa43a36e204fa4c1aa2491ece12912593daa8c95dacf36a1450e",
+    "src/wireless/indoor-signal/propagation/SignalPropagation.ts": "0c15ccecf31c565475759680f83701394e910761df873a8b3b4c2fc174a51ead",
+    "src/wireless/indoor-signal/types.ts": "9d1c531fdc38f025465e509468724c0e612bd5af7a29510caf4f582220711956",
+    "docs/components/indoor-signal/design.md": "bd3e48399791c4744c2246febee6e1f108381816c88e9aad1f8ecb768ec9479f",
+    "docs/components/indoor-signal/engineering.md": "922b426af66dcf51ec084194c868d4f33669e04daeefb28b8fd80d5abf668996",
+    "docs/components/indoor-signal/preset.json": "e3566b3a06430868d71e9287dfd6c6c520a3da027aabea01951d407ee131dc2f",
+    "docs/components/indoor-signal/component-package.json": "72b5a3d4110ec0f4745b265635dd5e4da6053477ef095fde7bbfc121807d7ab6",
+    "docs/components/indoor-signal/objects.json": "556e5f317524e94159659eb73084324b49fea53fd55e369518869346cb559a19",
+    "docs/components/indoor-signal/index.html": "50fd4e19bb0f35ed2ee8126cb70666e2278f9838a8be103521bacbeeb8618b8f"
+  },
+  "barrelLine": "export { SignalField, SignalCoverage, SignalPropagation } from './indoor-signal'; // intake:indoor-signal",
+  "navLine": "<a href=\"#indoor-signal\" class=\"nav-item nav-page\" data-page=\"indoor-signal\">SignalField, SignalCoverage, SignalPropagation</a><!-- intake:indoor-signal -->"
+}

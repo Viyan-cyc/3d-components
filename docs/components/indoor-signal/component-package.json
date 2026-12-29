@@ -1,0 +1,21 @@
+{
+  "name": "indoor-signal",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "peerDependencies": {
+    "three": ">=0.183.0 <0.190.0"
+  },
+  "component": {
+    "formatVersion": 1,
+    "id": "indoor-signal",
+    "host": "object3d",
+    "category": "wireless",
+    "entry": "src/index.ts",
+    "parameters": "src/parameters.ts",
+    "assets": []
+  }
+}
